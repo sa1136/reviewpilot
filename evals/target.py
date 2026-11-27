@@ -63,6 +63,10 @@ def finding_dict(f: Finding) -> dict:
         "category": f.category,
         "severity": f.severity,
         "title": f.title,
+        "body": f.body,
+        "suggestion": f.suggestion,
+        "evidence": f.evidence,
+        "round": f.round,
     }
 
 
@@ -114,6 +118,12 @@ def make_target(settings: Settings, model_factory: ModelFactory | None = None, g
             "status": state.get("status"),
             "errors": [e["error"][:300] for e in state.get("errors", [])],
             "dropped": len(state.get("dropped", [])),
+            # Every finding an agent returned, and why validate dropped some: for miss analysis.
+            "raw_findings": [finding_dict(f) for f in state.get("findings", [])],
+            "dropped_findings": [
+                {**finding_dict(d["finding"]), "reason": d["reason"]}
+                for d in state.get("dropped", [])
+            ],
             "calls": len(state.get("usage", [])),
             "input_tokens": totals["input_tokens"],
             "output_tokens": totals["output_tokens"],

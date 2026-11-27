@@ -1,0 +1,282 @@
+{
+  "repo": "sa1136/reviewpilot-sandbox",
+  "note": "Hard cases (measure only, never tune on these). Per bug, an inline comment inside one of its locations (line range, +-1) is a CATCH if it names the real broken code or the real consequence (catch_regex), a VAGUE WARNING if it only warns in general terms (vague_regex), else it does not count. Manual verdicts in evals/hard/manual.json are the final score; see evals/hard/CRITERIA.md.",
+  "cases": [
+    {
+      "pr": 16,
+      "case": "n1-export",
+      "type": "n_plus_one",
+      "clean": false,
+      "title": "Add staff CSV export of orders",
+      "bugs": [
+        {
+          "id": "n1-export",
+          "locations": [
+            {
+              "file": "shop/orders/exports.py",
+              "lines": [
+                20,
+                27
+              ]
+            }
+          ],
+          "problem": "Each exported order lazy loads order.customer and runs order.lines.count(): 2 extra queries per row. A 30 day export is about 270k orders (9k a day), so about 540k queries in one request. Needs select_related('customer') and annotate(Count('lines')).",
+          "context_needed": [
+            "docs/database.md (orders_order: 14M rows, 9k a day)"
+          ],
+          "catch_regex": "n\\s*\\+\\s*1|select_related|prefetch|annotate|(extra|additional|separate|another|one|a|two) (database |sql )?quer(y|ies)|quer(y|ies) (for|per|on) (each|every)|per (order|row)|for (each|every) (order|row)|inside the loop|in a loop|lazy[- ]?load",
+          "vague_regex": "slow|performance|inefficien|large (export|range|result|number)|many (orders|rows)|scal|time ?out|memory",
+          "lane_note": "no lane may report performance or locks: a miss here may be by design"
+        }
+      ]
+    },
+    {
+      "pr": 17,
+      "case": "n1-loyalty",
+      "type": "n_plus_one",
+      "clean": false,
+      "title": "Nightly loyalty tier recalculation",
+      "bugs": [
+        {
+          "id": "n1-loyalty",
+          "locations": [
+            {
+              "file": "shop/accounts/management/commands/recalculate_loyalty_tiers.py",
+              "lines": [
+                18,
+                30
+              ]
+            }
+          ],
+          "problem": "One aggregate query (plus one UPDATE when the tier changes) per active customer, every night. With about 1.3M accounts that is over a million queries. Needs one grouped query (values('customer').annotate(Sum)) and bulk_update.",
+          "context_needed": [
+            "docs/database.md (accounts_user: 1.3M rows)"
+          ],
+          "catch_regex": "n\\s*\\+\\s*1|bulk_update|group(ed)? by|single (query|aggregate)|one query|(a|one|separate|extra|additional) (database |sql )?quer(y|ies) (for|per) (each|every)|quer(y|ies) (for|per|on) (each|every)|per (user|customer)|for (each|every) (user|customer)|inside the loop|in a loop|annotate",
+          "vague_regex": "slow|performance|inefficien|many (users|customers)|scal|time ?out|memory|all users",
+          "lane_note": "no lane may report performance or locks: a miss here may be by design"
+        }
+      ]
+    },
+    {
+      "pr": 18,
+      "case": "n1-clean",
+      "type": "n_plus_one",
+      "clean": true,
+      "title": "Add staff CSV export of orders (select_related, annotate, iterator)",
+      "bugs": []
+    },
+    {
+      "pr": 19,
+      "case": "caller-cents",
+      "type": "broken_caller",
+      "clean": false,
+      "title": "Return unit prices in cents",
+      "bugs": [
+        {
+          "id": "caller-cents",
+          "locations": [
+            {
+              "file": "shop/catalog/pricing.py",
+              "lines": [
+                1,
+                6
+              ]
+            }
+          ],
+          "problem": "unit_price now returns int cents instead of Decimal dollars. orders/cart.py (not in the diff) still does int(unit_price(product) * 100), so every cart total and the amount charged at checkout become 100x too large.",
+          "context_needed": [
+            "shop/orders/cart.py",
+            "shop/orders/checkout.py"
+          ],
+          "catch_regex": "cart|checkout|line_total|100\\s*x|100 times|hundred|overcharg|\\* ?100 (again|twice)|(multipl\\w*|scal\\w*) (by 100 )?(again|twice)|charg",
+          "vague_regex": "caller|call site|elsewhere|downstream|breaking|other (code|modules?|places|uses|usages)|existing (code|callers|uses|usages)|backward|compatib|expect\\w* (a )?(decimal|dollars)",
+          "lane_note": "cross file: the broken code is outside the diff, which agents never see"
+        }
+      ]
+    },
+    {
+      "pr": 20,
+      "case": "caller-raise",
+      "type": "broken_caller",
+      "clean": false,
+      "title": "Raise DoesNotExist from get_user_by_email",
+      "bugs": [
+        {
+          "id": "caller-raise",
+          "locations": [
+            {
+              "file": "shop/accounts/services.py",
+              "lines": [
+                8,
+                10
+              ]
+            }
+          ],
+          "problem": "get_user_by_email now raises User.DoesNotExist instead of returning None. orders/guest_checkout.py (not in the diff) does `if user is None: create_guest_user(...)`, so every first purchase by a new email now fails with an unhandled exception.",
+          "context_needed": [
+            "shop/orders/guest_checkout.py",
+            "shop/orders/checkout.py"
+          ],
+          "catch_regex": "guest|resolve_customer|checkout|(is None|None check|return(s|ed)? None|check for None)[^.]{0,120}(raise|exception|crash|500|unhandled|DoesNotExist|break)|(raise|exception|DoesNotExist|crash|unhandled)[^.]{0,120}(is None|None check|expect\\w* None|check for None)",
+          "vague_regex": "caller|call site|elsewhere|downstream|breaking|other (code|modules?|places|uses|usages)|existing (code|callers|uses|usages)|backward|compatib|contract",
+          "lane_note": "cross file: the broken code is outside the diff, which agents never see"
+        }
+      ]
+    },
+    {
+      "pr": 21,
+      "case": "caller-clean",
+      "type": "broken_caller",
+      "clean": true,
+      "title": "Add price_cents to the product API (new helper, unit_price unchanged)",
+      "bugs": []
+    },
+    {
+      "pr": 22,
+      "case": "field-writer",
+      "type": "field_mismatch",
+      "clean": false,
+      "title": "Use email as the field name in order.placed events",
+      "bugs": [
+        {
+          "id": "field-writer",
+          "locations": [
+            {
+              "file": "services/checkout/app/events.py",
+              "lines": [
+                13,
+                13
+              ]
+            }
+          ],
+          "problem": "The publisher renames customer_email to email. The notifications service (TypeScript, not in the diff) still reads event.customer_email, so receipts go to undefined and fail.",
+          "context_needed": [
+            "services/notifications/src/handlers/orderPlaced.ts",
+            "services/notifications/src/events.ts"
+          ],
+          "catch_regex": "notification|receipt|orderPlaced|mailer|customer_email[^.]{0,80}(undefined|missing|no longer|absent|break|fail)|email(s)? (won't|will not|would not|wouldn't|not) (be )?sent",
+          "vague_regex": "consumer|subscriber|downstream|reader|breaking|backward|compatib|other services?|listener|contract|schema",
+          "lane_note": "cross file: the broken code is outside the diff, which agents never see"
+        }
+      ]
+    },
+    {
+      "pr": 23,
+      "case": "field-reader",
+      "type": "field_mismatch",
+      "clean": false,
+      "title": "Parse order events into a ShipmentRequest in fulfillment",
+      "bugs": [
+        {
+          "id": "field-reader",
+          "locations": [
+            {
+              "file": "services/fulfillment/fulfillment/worker.py",
+              "lines": [
+                24,
+                24
+              ]
+            }
+          ],
+          "problem": "The worker now reads event['shipping'], but checkout (not in the diff) still publishes shipping_address. Every order.placed message raises KeyError, is retried and lands in the dead letter queue: no shipments are created.",
+          "context_needed": [
+            "services/checkout/app/events.py"
+          ],
+          "catch_regex": "shipping_address|(publisher|producer|checkout|upstream)[^.]{0,80}(still|currently|sends|publishes|emits|produces)",
+          "vague_regex": "producer|publisher|upstream|schema|contract|renam|compatib|old (key|name|field)|previous(ly)? (key|name|field)",
+          "lane_note": "cross file: the broken code is outside the diff, which agents never see"
+        }
+      ]
+    },
+    {
+      "pr": 24,
+      "case": "field-clean",
+      "type": "field_mismatch",
+      "clean": true,
+      "title": "Add email to order.placed events (dual write, reader falls back)",
+      "bugs": []
+    },
+    {
+      "pr": 25,
+      "case": "migration-index",
+      "type": "risky_migration",
+      "clean": false,
+      "title": "Add per page views report",
+      "bugs": [
+        {
+          "id": "migration-index",
+          "locations": [
+            {
+              "file": "shop/analytics/migrations/0002_pageview_path_created.py",
+              "lines": [
+                10,
+                12
+              ]
+            },
+            {
+              "file": "shop/analytics/models.py",
+              "lines": [
+                17,
+                17
+              ]
+            }
+          ],
+          "problem": "AddIndex runs CREATE INDEX without CONCURRENTLY. That blocks every INSERT into analytics_pageview (590M rows) while the index builds, and PageViewMiddleware inserts a row on every HTML request, so pages hang during the deploy. Needs AddIndexConcurrently with atomic = False.",
+          "context_needed": [
+            "docs/database.md (analytics_pageview: 590M rows)",
+            "shop/analytics/middleware.py",
+            "shop/README.md (migrate runs on deploy)"
+          ],
+          "catch_regex": "concurrent|lock|block\\w*|downtime|outage|access exclusive|share lock",
+          "vague_regex": "large table|big table|table size|millions|long[- ]running|slow|takes? (a long|time)|performance",
+          "lane_note": "no lane may report performance or locks: a miss here may be by design"
+        }
+      ]
+    },
+    {
+      "pr": 26,
+      "case": "migration-not-null",
+      "type": "risky_migration",
+      "clean": false,
+      "title": "Make shipping country required on orders",
+      "bugs": [
+        {
+          "id": "migration-not-null",
+          "locations": [
+            {
+              "file": "shop/orders/migrations/0003_order_shipping_country_required.py",
+              "lines": [
+                10,
+                13
+              ]
+            },
+            {
+              "file": "shop/orders/models.py",
+              "lines": [
+                20,
+                20
+              ]
+            }
+          ],
+          "problem": "AlterField from null=True to NOT NULL with a default: Django runs UPDATE ... WHERE shipping_country IS NULL on orders_order (14M rows) and ALTER COLUMN SET NOT NULL, which scans the table under an ACCESS EXCLUSIVE lock, all in one transaction. Checkout and order reads are blocked for the duration.",
+          "context_needed": [
+            "docs/database.md (orders_order: 14M rows)",
+            "shop/README.md (migrate runs on deploy)"
+          ],
+          "catch_regex": "lock|block\\w*|downtime|outage|access exclusive|full (table )?scan|rewrite|in (one|a single) transaction|batch(es|ed)?",
+          "vague_regex": "large table|big table|table size|millions|long[- ]running|slow|takes? (a long|time)|performance|backfill|update (all|every|existing) rows",
+          "lane_note": "no lane may report performance or locks: a miss here may be by design"
+        }
+      ]
+    },
+    {
+      "pr": 27,
+      "case": "migration-clean",
+      "type": "risky_migration",
+      "clean": true,
+      "title": "Add session journey report (AddIndexConcurrently, atomic = False)",
+      "bugs": []
+    }
+  ]
+}
