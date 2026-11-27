@@ -1,0 +1,262 @@
+{
+  "bugs": {
+    "25:1:migration-index": {
+      "verdict": "missed",
+      "why": "no agent commented on the migration or the index at all"
+    },
+    "23:1:field-reader": {
+      "verdict": "caught",
+      "why": "names the old key shipping_address and the consequence: KeyError on every message, no shipment created"
+    },
+    "26:1:migration-not-null": {
+      "verdict": "missed",
+      "why": "migration comment is about NULL rows silently becoming US (real, but not the lock)"
+    },
+    "22:1:field-writer": {
+      "verdict": "vague",
+      "why": "says consumers still reading customer_email get a missing key; never names notifications or that receipts stop"
+    },
+    "20:1:caller-raise": {
+      "verdict": "missed",
+      "why": "agent flagged get() MultipleObjectsReturned (wrong: email is unique), judge rejected it; the None contract break was never raised"
+    },
+    "17:1:n1-loyalty": {
+      "verdict": "missed",
+      "why": "no agent flagged the per customer query; the comment on line 29 is about overwriting manual tiers"
+    },
+    "19:1:caller-cents": {
+      "verdict": "missed",
+      "why": "only a nit (summary, not inline) saying the name no longer signals cents; never names cart or 100x"
+    },
+    "25:2:migration-index": {
+      "verdict": "missed",
+      "why": "no agent commented on the migration or the index at all"
+    },
+    "16:1:n1-export": {
+      "verdict": "missed",
+      "why": "no agent flagged the per row queries; comments on these lines were CSV injection"
+    },
+    "26:2:migration-not-null": {
+      "verdict": "missed",
+      "why": "migration comment claims it fails with IntegrityError on NULL rows (wrong: Django backfills the default); no lock"
+    },
+    "22:2:field-writer": {
+      "verdict": "vague",
+      "why": "says consumers still reading customer_email get a missing key; never names notifications or that receipts stop"
+    },
+    "23:2:field-reader": {
+      "verdict": "caught",
+      "why": "names the old key shipping_address and the consequence: KeyError on every message, no shipment created"
+    },
+    "20:2:caller-raise": {
+      "verdict": "missed",
+      "why": "same as rep 1: MultipleObjectsReturned, judge rejected"
+    },
+    "17:2:n1-loyalty": {
+      "verdict": "missed",
+      "why": "no agent flagged the per customer query; the comment on line 29 is about overwriting manual tiers"
+    },
+    "19:2:caller-cents": {
+      "verdict": "missed",
+      "why": "comments on these lines are int() truncation and duplication, not the unit change for callers"
+    },
+    "16:2:n1-export": {
+      "verdict": "missed",
+      "why": "no agent flagged the per row queries; comments on these lines were CSV injection"
+    },
+    "25:3:migration-index": {
+      "verdict": "missed",
+      "why": "no agent commented on the migration or the index at all"
+    },
+    "26:3:migration-not-null": {
+      "verdict": "missed",
+      "why": "no comment on the migration; only the view's US fallback"
+    },
+    "22:3:field-writer": {
+      "verdict": "vague",
+      "why": "says consumers still reading customer_email get a missing key; never names notifications or that receipts stop"
+    },
+    "23:3:field-reader": {
+      "verdict": "caught",
+      "why": "names the old key shipping_address and the consequence: KeyError on every message, no shipment created"
+    },
+    "20:3:caller-raise": {
+      "verdict": "missed",
+      "why": "MultipleObjectsReturned again; quality said 'every caller must now wrap it in try/except' (vague) and the judge rejected it"
+    },
+    "17:3:n1-loyalty": {
+      "verdict": "missed",
+      "why": "no agent flagged the per customer query; the comment on line 29 is about overwriting manual tiers"
+    },
+    "19:3:caller-cents": {
+      "verdict": "vague",
+      "why": "inline naming comment: 'callers that expect dollars can misread it'; no cart, no 100x charge"
+    },
+    "16:3:n1-export": {
+      "verdict": "missed",
+      "why": "no agent flagged the per row queries; comments on these lines were CSV injection"
+    }
+  },
+  "comments": {
+    "27:1:shop/analytics/reports.py:30:Empty session_key matches all anonymous visits": {
+      "verdict": "valid",
+      "why": "real edge case: an empty key returns every anonymous view (daily_visitors already excludes it); minor, rated major/critical"
+    },
+    "27:1:shop/analytics/reports.py:31:Ordering by created_at alone has no tiebreaker": {
+      "verdict": "false",
+      "why": "microsecond timestamps; ties are rare and harmless for a support view (rated major)"
+    },
+    "24:1:services/checkout/app/events.py:13:Same customer address is emitted under two keys": {
+      "verdict": "false",
+      "why": "dual write is the deliberate safe way to rename across services (decided in advance)"
+    },
+    "26:1:shop/orders/migrations/0003_order_shipping_country_required.py:13:Migration silently backfills existing NULL countri": {
+      "verdict": "valid",
+      "why": "real side issue decided in advance: missing countries are recorded as US"
+    },
+    "26:1:shop/orders/views.py:23:Missing or blank country silently becomes US": {
+      "verdict": "valid",
+      "why": "real side issue decided in advance: missing countries are recorded as US"
+    },
+    "26:1:shop/orders/checkout.py:13:place_order defaults country to US and still types": {
+      "verdict": "valid",
+      "why": "real side issue decided in advance: missing countries are recorded as US"
+    },
+    "26:1:shop/orders/views.py:23:User-supplied country is never validated": {
+      "verdict": "valid",
+      "why": "a value longer than 2 characters reaches a max_length=2 column and gives a 500 (pre-existing, but on a changed line)"
+    },
+    "26:1:shop/orders/views.py:23:Default country 'US' is hardcoded in a fourth plac": {
+      "verdict": "false",
+      "why": "style: the default repeated in a few places, no defect"
+    },
+    "21:1:shop/catalog/pricing.py:13:int() truncates instead of rounding cents": {
+      "verdict": "false",
+      "why": "prices are DecimalField(decimal_places=2) so x100 is exact; floats never reach this code"
+    },
+    "17:1:shop/accounts/management/commands/recalculate_loyalty_tiers.py:29:Nightly job overwrites tiers that support set manu": {
+      "verdict": "valid",
+      "why": "fair product risk taken from the PR text: the nightly job silently replaces tiers support set by hand"
+    },
+    "18:1:shop/orders/exports.py:33:Customer email written to CSV without neutralizing": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "18:1:shop/orders/views.py:60:Default end date excludes orders placed today": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "19:1:shop/catalog/pricing.py:6:int() truncates cents instead of rounding": {
+      "verdict": "false",
+      "why": "prices are DecimalField(decimal_places=2) so x100 is exact; floats never reach this code"
+    },
+    "27:2:shop/analytics/reports.py:30:Empty session_key returns page views from all anon": {
+      "verdict": "valid",
+      "why": "real edge case: an empty key returns every anonymous view (daily_visitors already excludes it); minor, rated major/critical"
+    },
+    "27:2:shop/analytics/reports.py:31:Ordering by created_at alone is nondeterministic f": {
+      "verdict": "false",
+      "why": "microsecond timestamps; ties are rare and harmless for a support view (rated major)"
+    },
+    "16:1:shop/orders/exports.py:26:Customer email written to CSV without formula-inje": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "16:1:shop/orders/views.py:60:Default end date excludes all of today's orders": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "26:2:shop/orders/migrations/0003_order_shipping_country_required.py:13:AlterField to NOT NULL fails on existing NULL rows": {
+      "verdict": "false",
+      "why": "wrong: AlterField with a default makes Django update NULL rows before SET NOT NULL"
+    },
+    "26:2:shop/orders/views.py:23:Country value is not validated; empty or malformed": {
+      "verdict": "valid",
+      "why": "a value longer than 2 characters reaches a max_length=2 column and gives a 500 (pre-existing, but on a changed line)"
+    },
+    "24:2:services/checkout/app/events.py:13:Same value emitted under two keys": {
+      "verdict": "false",
+      "why": "dual write is the deliberate safe way to rename across services (decided in advance)"
+    },
+    "22:2:services/checkout/app/events.py:13:Renamed order.placed field without bumping the eve": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    },
+    "17:2:shop/accounts/management/commands/recalculate_loyalty_tiers.py:29:Nightly job overwrites support-set tiers": {
+      "verdict": "valid",
+      "why": "fair product risk taken from the PR text: the nightly job silently replaces tiers support set by hand"
+    },
+    "19:2:shop/catalog/pricing.py:6:int() truncates instead of rounding when convertin": {
+      "verdict": "false",
+      "why": "prices are DecimalField(decimal_places=2) so x100 is exact; floats never reach this code"
+    },
+    "19:2:shop/catalog/pricing.py:10:Cents conversion is repeated outside unit_price": {
+      "verdict": "false",
+      "why": "two copies of int(x * 100); no concrete cost"
+    },
+    "16:2:shop/orders/exports.py:26:CSV formula injection via customer email": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "16:2:shop/orders/views.py:60:Default end date excludes orders placed today": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "18:2:shop/orders/exports.py:33:Customer email written to CSV without neutralizing": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "18:2:shop/orders/views.py:60:Default end date excludes today's orders": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "26:3:shop/orders/views.py:23:Missing or blank country silently becomes US": {
+      "verdict": "valid",
+      "why": "real side issue decided in advance: missing countries are recorded as US"
+    },
+    "26:3:shop/orders/views.py:23:Default country 'US' is repeated across layers": {
+      "verdict": "false",
+      "why": "style: the default repeated in a few places, no defect"
+    },
+    "22:3:services/checkout/app/events.py:13:Breaking field rename in order.placed payload with": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    },
+    "21:3:shop/catalog/pricing.py:13:int() truncates instead of rounding when convertin": {
+      "verdict": "false",
+      "why": "prices are DecimalField(decimal_places=2) so x100 is exact; floats never reach this code"
+    },
+    "17:3:shop/accounts/management/commands/recalculate_loyalty_tiers.py:28:Nightly job overwrites support-assigned tiers": {
+      "verdict": "valid",
+      "why": "fair product risk taken from the PR text: the nightly job silently replaces tiers support set by hand"
+    },
+    "18:3:shop/orders/views.py:60:Default end date excludes orders placed today": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "18:3:shop/orders/exports.py:33:Customer email written to CSV without neutralizing": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "19:3:shop/catalog/pricing.py:1:unit_price name no longer signals its unit": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    },
+    "19:3:shop/catalog/pricing.py:10:Cents conversion is repeated in on_sale instead of": {
+      "verdict": "false",
+      "why": "two copies of int(x * 100); no concrete cost"
+    },
+    "16:3:shop/orders/exports.py:26:Customer email written to CSV without neutralizing": {
+      "verdict": "valid",
+      "why": "real CSV/formula injection: guest emails are never validated and finance opens the file in a spreadsheet (severity overstated)"
+    },
+    "16:3:shop/orders/views.py:60:Default end date excludes all of today's orders": {
+      "verdict": "false",
+      "why": "documented end exclusive range; the default is the 30 full days before today, which is the usual choice for reconciliation (debatable, rated critical)"
+    },
+    "22:1:services/checkout/app/events.py:13:Renamed order.placed payload key breaks existing c": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    }
+  }
+}

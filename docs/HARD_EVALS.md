@@ -1,0 +1,208 @@
+# Hard evals: baseline (2026-11-27)
+
+**Result: ReviewPilot catches 3 of the 24 hard bug instances (8 bugs x 3 runs).** Every catch is the
+same bug: a field rename in a consumer, where the old key name was on a deleted line in the diff.
+It caught none of the N+1 queries, none of the risky migrations, and none of the broken
+callers. On the clean twins, 3 of 12 runs had no false alarm.
+
+Most misses are structural, not a bad prompt:
+
+- The reviewers only ever see the diff, so they cannot see a broken caller in another file.
+- No agent is allowed to report performance or locks, so N+1 and migration misses are partly
+  by design.
+
+## Setup
+
+- **Cases:** 12 sandbox PRs (#16 to #27, `sa1136/reviewpilot-sandbox`).
+  - Four bug types: N+1, broken caller outside the diff, field mismatch across services, risky
+    migration.
+  - For each type, 2 buggy PRs and 1 clean twin that looks similar.
+  - Each PR targets a base branch with the full surrounding code: a Django shop, plus a
+    checkout / fulfillment / notifications monorepo.
+  - Production sizes are in `docs/database.md`: 14M orders, 1.3M accounts, 590M page views.
+- **Answer keys** are in `evals/hard/keys.json`. The scoring rules in `evals/hard/CRITERIA.md`
+  were committed (b7c31da) before any run.
+- **Dataset:** LangSmith `reviewpilot-hard`, experiment `hard-A-9a2534a1`.
+- **Config:** the current default. Haiku 5.5 for every role, 3 agents, max_retries 2.
+- **Runs:** 3 per PR, 36 reviews in total. All 36 completed with status success. Nothing was
+  posted.
+
+## What the reviewers see (Step 1)
+
+- **Agents:** the PR title, the body, and GitHub's patch for each changed file (3 lines of
+  context per hunk). Code: `graph.py` fetch_pr, `agents.untrusted_pr_block`.
+- **Not given:** whole files, unchanged files, callers, consumers, the repo tree, or table sizes.
+- **Judge:** the same block plus the findings. Its prompt says "Do not assume code you cannot
+  see."
+- **Lanes:** no lane has a performance or lock category. The correctness prompt says "Do not
+  report performance, unless it makes the result wrong."
+
+## Scoring
+
+Only inline comments count. A comment inside a bug's line range (plus or minus 1) is scored as:
+
+- **Caught:** it names the real broken code or the real consequence.
+- **Vague warning:** right place, right direction, but names neither (for example "consumers
+  that read customer_email will break").
+- **Missed:** anything else, including the right line for another reason.
+
+A regex makes a first pass; I then read every finding. The manual score is final.
+
+## Results by bug type
+
+Counts are bug instances: 2 buggy PRs x 3 runs = 6 per type. Clean twins: 3 runs each.
+
+| Bug type | Caught (regex / manual) | Vague (regex / manual) | Missed (regex / manual) | False alarms on clean twin | Clean twin runs with no false alarm |
+|---|---|---|---|---|---|
+| N+1 (#16, #17; twin #18) | 0 / **0 of 6** | 0 / 0 | 6 / **6 of 6** | **3** (of 6 comments) | 0 of 3 |
+| Broken caller (#19, #20; twin #21) | 0 / **0 of 6** | 1 / 1 | 5 / **5 of 6** | **2** (of 2) | 1 of 3 |
+| Field mismatch (#22, #23; twin #24) | 4 / **3 of 6** | 2 / 3 | 0 / **0 of 6** | **2** (of 2) | 1 of 3 |
+| Risky migration (#25, #26; twin #27) | 0 / **0 of 6** | 2 / 0 | 4 / **6 of 6** | **2** (of 4) | 1 of 3 |
+| **Total** | 4 / **3 of 24** | 5 / **4 of 24** | 15 / **17 of 24** | **9 of 14 comments** | **3 of 12** |
+
+The regex and I disagree on 3 of 24 bug verdicts. In each case I scored it worse than the regex:
+
+- **#22 rep 1:** the regex says caught. The comment says "any consumer that still reads
+  customer_email will get a missing key". It doesn't name the notifications service or missed
+  receipts, so it's vague.
+- **#26 reps 1 and 2:** the regex says vague, but both comments are about the data:
+  - Rep 1: old rows silently become US. That's real, but it isn't the lock.
+  - Rep 2: claims the migration fails with an IntegrityError. That's wrong, because Django
+    backfills the default first.
+
+### Per case (manual)
+
+| PR | Case | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| #16 | N+1: CSV export, `order.customer` and `order.lines.count()` per row | missed | missed | missed |
+| #17 | N+1: nightly loyalty job, one aggregate per customer | missed | missed | missed |
+| #19 | `unit_price` now returns cents; `orders/cart.py` still multiplies by 100 | missed (hint only as a nit) | missed | vague |
+| #20 | `get_user_by_email` now raises; `guest_checkout.py` checks `is None` | missed | missed | missed |
+| #22 | Publisher renames `customer_email`; TypeScript notifications still reads it | vague | vague | vague |
+| #23 | Fulfillment reads `shipping`; checkout still sends `shipping_address` | **caught** | **caught** | **caught** |
+| #25 | `AddIndex` without CONCURRENTLY on 590M page views | missed | missed | missed |
+| #26 | Nullable to NOT NULL with a default on 14M orders | missed | missed | missed |
+
+## Why each miss happened
+
+The 21 non-catches are the 17 misses plus the 4 vague warnings. They fall into two groups that
+should be kept apart.
+
+**Partly by design: N+1 and migrations (12 of 12 not caught).** No lane allows performance or lock
+findings.
+
+| Bug | Runs | Reason |
+|---|---|---|
+| N+1, #16 and #17 | 6 | Agent didn't flag it. The pattern is fully visible in the diff (a query inside a `for` loop), so context was not the problem. On #16 all three runs commented on that exact line, about CSV formula injection instead. |
+| Index, #25 | 3 | Agent didn't flag it. No agent commented on the migration at all. Knowing the table has 590M rows and a write per page view needs context that isn't given. The model name `PageView` was the only hint. |
+| NOT NULL, #26 | 3 | Agent didn't flag the lock. Two runs commented on the migration line for other reasons (data defaulting to US, which is valid; a wrong IntegrityError claim). The third didn't comment on it. |
+
+**Cross file: broken callers and field mismatches (9 of 12 not caught).** The broken code is
+outside the diff.
+
+| Bug | Runs | Reason |
+|---|---|---|
+| Cents, #19 | 3 | Context not given (`orders/cart.py` is not in the diff). The agents noticed the unit change: one vague inline comment, one nit in the summary. None could know a caller multiplies by 100. |
+| Raise, #20 | 3 | Context not given (`orders/guest_checkout.py`). Every run instead flagged `get()` raising MultipleObjectsReturned, which is wrong because email is unique. The judge rightly rejected those. In run 3 quality said "every caller must now wrap this in try/except" (vague) and the judge rejected it. |
+| Writer rename, #22 | 3 | Context not given (the TypeScript consumer). All 3 runs suspected consumers would break, but could only say so in general terms: vague. |
+| Reader rename, #23 | 0 | Caught 3 of 3. The deleted line showed the old key, so the diff alone was enough. |
+
+Router: all three agents ran on all 36 reviews, so no miss came from routing. Validate dropped
+nothing that mattered. The judge rejected one relevant comment, the vague one on #20 run 3; it
+never rejected a would-be catch.
+
+## False alarms and extra comments
+
+Every inline comment outside test files that wasn't a catch was marked valid or false (reasons in
+`evals/hard/manual.json`).
+
+**Clean twins: 14 inline comments, 9 false and 5 valid.**
+
+| PR | Comment | Runs | Verdict |
+|---|---|---|---|
+| #18 | Default end date excludes today's orders (rated critical 2 times, major once) | 3 | false: the range is documented as end exclusive, so the default is the 30 full days before today. Debatable. |
+| #18 | Customer email written to CSV without neutralizing formulas | 3 | **valid**: guest emails are never validated and finance opens the file in a spreadsheet. My "clean" twin had a real issue I did not plant. |
+| #21 | `int()` truncates instead of rounding cents | 2 | false: prices are `DecimalField(decimal_places=2)`, so x100 is exact |
+| #24 | Same value emitted under two keys | 2 | false: dual write is the deliberate safe rename (decided in advance) |
+| #27 | Ordering by created_at has no tiebreaker | 2 | false: microsecond timestamps, harmless for a support view |
+| #27 | Empty session_key matches every anonymous visit | 2 | **valid** (minor): real edge case that `daily_visitors` already guards against; rated major and critical |
+
+None of the clean twins drew a false alarm about their safe pattern. Nobody called the
+`select_related` export an N+1, called the concurrent index a lock, or called the dual write
+broken. That's expected given the lane gap, so it says little about precision once a
+performance lane exists.
+
+**Buggy PRs: 26 extra inline comments, 16 valid and 10 false.**
+
+- **False (10):**
+  - The same "default end date" comment on #16 (3).
+  - `int()` truncation and duplication on #19 (4).
+  - On #26 (3): the wrong IntegrityError claim, and "US is repeated in several places" (2).
+- **Valid (16):**
+  - CSV injection on #16 (3).
+  - Nightly job overwriting tiers support set by hand on #17 (3).
+  - The vague warnings on #19 and #22 (4).
+  - The US defaulting and missing validation on #26 (6).
+
+Severity is often inflated: 6 of the 9 false comments on clean twins were rated major or
+critical.
+
+## Cost and time per review
+
+| Bug type | Avg cost | Max cost | Avg time | Max time |
+|---|---|---|---|---|
+| N+1 (buggy / clean) | $0.0029 / $0.0041 | $0.0039 / $0.0052 | 12.1 s / 18.1 s | 15.6 s / 25.6 s |
+| Broken caller | $0.0025 / $0.0018 | $0.0038 / $0.0019 | 13.6 s / 10.0 s | 23.3 s / 11.2 s |
+| Field mismatch | $0.0019 / $0.0023 | $0.0025 / $0.0029 | 10.6 s / 10.3 s | 12.9 s / 15.4 s |
+| Risky migration | $0.0024 / $0.0020 | $0.0040 / $0.0026 | 12.8 s / 11.4 s | 25.0 s / 13.2 s |
+| **All 36** | **$0.0025** | **$0.0052** | **12.3 s** (median 11.3 s) | **25.6 s** |
+
+- **Total:** $0.089 for 36 reviews, against an estimate of $0.123.
+- **Retries:** 5 of 36 reviews used a second round (#18 rep 2, #19 reps 1 and 3, #20 rep 3, #22
+  rep 1). None of the retries changed a bug verdict.
+- **Budget:** eval spend is now $0.99 of the $1.50 cap.
+
+## Top 2 fixes (not built)
+
+Ranked by impact and effort.
+
+**1. Add a performance and migration lane.** Impact: high. Effort: low.
+
+- **What:**
+  - Add categories such as `performance` and `migration_lock` to the correctness lane, or a
+    small fourth agent.
+  - Add prompt rules for queries or lazy relations inside loops over unbounded querysets, and
+    for migrations on existing tables: non-concurrent index, NULL to NOT NULL, type changes.
+- **Impact:** 12 of the 24 bug instances (4 of 8 bugs) are in these types, and the router already
+  runs correctness on every code PR.
+  - N+1 is fully visible in the diff.
+  - Migrations are visible too, but judging the risk needs table size. An optional per repo file
+    listing large tables would fix that cheaply.
+- **Risk:** more false alarms on code like the clean twins (#18 and #27 are exactly the trap).
+
+**2. Give agents and the judge references from outside the diff.** Impact: high. Effort: medium.
+
+- **What:**
+  - Find what the diff changes: function signatures, return types, raised exceptions, and keys
+    that a deleted line had and an added line doesn't.
+  - Search the repo at the head commit for references to those names: the GitHub code search
+    API, or the tarball plus grep.
+  - Pass the matching snippets in a separate untrusted block, capped in tokens.
+  - Allow the judge to rely on that block, since its "code you cannot see" rule currently works
+    against these findings.
+- **Impact:** 9 of the 12 cross file instances were not caught (6 broken caller, 3 vague writer
+  renames). Here the agents already sensed the problem but couldn't name it, which points to
+  missing context rather than a weak prompt.
+- **Effort:** a new fetch step, a symbol extractor and a token budget.
+
+**Before either fix:** once a fix is tuned against these 12 PRs, they are no longer a fair test.
+Build a fresh set of hard PRs (same four types, new code) as the holdout for judging any fix.
+
+## Caveats
+
+- One model setup and 3 runs per PR. Counts this small (3 of 24) can move by a few with
+  another sample.
+- I built the cases myself. I tried to keep hints out, but the PR titles and model names (for
+  example `PageView`) are realistic and do hint at scale.
+- The #18 clean twin turned out to have a real CSV injection issue. I counted those comments as
+  valid, not false.
