@@ -1,8 +1,9 @@
 """Strict scoring for the hard eval cases (evals/hard.py)."""
 
+import json
 import re
 
-from evals.hard import load_cases, score_run
+from evals.hard import HERE, load_cases, score_run
 
 MIGRATION = "shop/orders/migrations/0003_order_shipping_country_required.py"
 
@@ -25,7 +26,8 @@ def case(pr):
 
 
 def test_every_key_explains_its_own_problem():
-    for c in load_cases()["cases"]:
+    holdout = json.loads((HERE / "holdout2.json").read_text())["cases"]
+    for c in load_cases()["cases"] + holdout:
         for bug in c["bugs"]:
             assert re.search(bug["catch_regex"], bug["problem"], re.IGNORECASE), bug["id"]
 

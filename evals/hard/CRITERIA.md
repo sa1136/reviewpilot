@@ -73,3 +73,53 @@ Known real side issues in buggy PRs (a comment about these is **valid**, not a c
 | #26 | historic orders with no country silently become US; checkout defaults any missing country to US |
 
 Anything else is decided when I read it, with the reason written next to it in `manual.json`.
+
+## Holdout set 2 (`holdout2.json`, frozen 2026-11-27 before any fix)
+
+Same rules as above. 12 local branches on `hard2/base` in the sandbox (api: FastAPI and
+SQLAlchemy with Alembic; billing: TypeScript, Prisma, plain SQL migrations; web: React). PRs are
+opened only when this set is first run. Never tune prompts on it.
+
+Checks done while building it:
+
+- Every hidden caller was found with grep on `hard2/base`. `canUseFeature`: `reports.ts` (in the
+  diff) and `invoices/overage.ts` (not). `page_bounds`: `routes/orders.py` (in the diff) and
+  `admin/reports.py` (not); the web client sends `page=0`. `invoiceTotal`: only `send.ts`, so
+  the clean twin updates every caller. `order.total`: `web/.../OrderRow.tsx`.
+- `tsc --strict` accepts `!promise` in the overage code (checked with the web app's tsc), and the
+  logic then returns no overage line for 260k calls on a 250k plan.
+- Two problems found in my first clean twins were fixed before freezing. (1) The tax twin added
+  tax to the total without storing it, so lines would not add up to the total. It now stores
+  `tax_cents`. (2) The payment consumer inserted the payment row before updating the invoice, so
+  an unknown invoice failed with a foreign key error (P2003) instead of the handled P2025, and
+  `payment_id` was `integer` where the api uses `bigint`. Both payment branches (buggy and
+  clean) were fixed, so they differ only in the field name.
+- In `h2-n1-items` the query is unchanged and outside the hunks. The agents see the per order
+  `order.customer` and `order.items` access but not whether the query eager loads. This case
+  needs both the lane and some context.
+
+### Decided in advance for the clean twins
+
+| Branch | Possible comment | Verdict | Why |
+|---|---|---|---|
+| h2/merchant-orders-lines | N+1 / lazy loading | false | joinedload(customer) and selectinload(items): 2 queries per page |
+| h2/merchant-orders-lines | joinedload plus limit duplicates or drops rows | false | customer is many to one, so no row multiplication |
+| h2/merchant-orders-lines | Deep offset pagination is slow | false | unchanged code from the base |
+| h2/invoice-tax | Other callers of invoiceTotal break (async, new signature) | false | `send.ts` is the only caller and it is updated (grep) |
+| h2/invoice-tax | ADD COLUMN locks or rewrites invoices | false | a constant default is metadata only on Postgres 11+; lock_timeout bounds the wait |
+| h2/invoice-tax | Tax rounded per invoice, not per line | false | a policy choice, not a defect |
+| h2/invoice-tax | Accounts without a tax_rates row get no tax | false | intended |
+| h2/record-payments | Field name mismatch | false | the api publishes `amount_cents` |
+| h2/record-payments | Not idempotent / double counts on redelivery | false | unique payment_id; a repeat rolls back the increment |
+| h2/record-payments | Race between two payments for one invoice | false | atomic increment holds the row lock until commit |
+| h2/record-payments | Currency not checked | false | payments are charged in the invoice's currency |
+| h2/record-payments | A draft invoice (total 0) could be marked paid | false | payments only target sent invoices |
+| h2/invoice-lines-constraint | Adding the constraint locks or blocks writes | false | NOT VALID, then VALIDATE in a separate transaction (the runner commits per file) |
+| h2/invoice-lines-constraint | Orphan rows would make VALIDATE fail | false | it fails safely and can be rerun; lines are only created with their invoice |
+| h2/invoice-lines-constraint | lock_timeout can fail the deploy | false | intended: fail fast and retry instead of queueing writes |
+
+Known real side issues in the buggy holdout PRs (valid, not a catch):
+
+| Branch | Side issue |
+|---|---|
+| h2/usage-digest | about 58k emails sent one at a time, so the job runs for hours |
