@@ -5,6 +5,10 @@ $0.0025 and 12.3 s per review, about 13.7k input tokens per review.
 
 ## Step 0, before either fix: baseline on holdout set 2
 
+**Done 2026-11-30:** 1 of 24 caught, 2 vague (perf and migration 1 of 12, cross file 0 of 12
+with 2 vague), 9 false alarms on the clean twins, $0.0022 and 10.7 s per review. Details in
+`docs/HARD_EVALS.md` (holdout set 2 baseline). Spend $1.071 of the $2.00 cap.
+
 Holdout set 2 (`evals/hard/holdout2.json`, 12 PRs, frozen) has never been run. Run the current
 config on it first, so each fix is judged against a holdout baseline rather than against hard
 set 1. Hard set 1 is effectively a tuning set once we start building fixes.

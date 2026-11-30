@@ -6,6 +6,10 @@ risky migrations. Measure only: never tune prompts on these PRs (#16 to #27).
     uv run python -m evals.hard run [--reps 3]       # default config (experiment A), never posts
     uv run python -m evals.hard score                # strict scores from the saved runs
 
+Every command takes `--set holdout2` for hard holdout set 2 (PRs #28 to #39, `holdout2.json`,
+frozen before any fix): dataset "reviewpilot-hard2", runs in evals/results/hard2-A.jsonl,
+manual verdicts in evals/hard/manual2.json. Never tune on it either.
+
 Strict scoring (rules in evals/hard/CRITERIA.md, fixed before any run): per bug, an inline
 comment inside one of its locations (line range, +-1) is a catch if it names the real broken code
 or consequence (`catch_regex`), a vague warning if it only warns in general terms (`vague_regex`),
@@ -26,35 +30,38 @@ from evals.target import make_target
 from reviewpilot.router import is_test
 
 HERE = Path(__file__).parent / "hard"
-KEYS = HERE / "keys.json"
-MANUAL = HERE / "manual.json"
-DATASET = "reviewpilot-hard"
-EXPERIMENT = "hard-A"
 TOLERANCE = 1
 
+# name: (answer keys, manual verdicts, LangSmith dataset, experiment and results file, split)
+SETS = {
+    "hard": ("keys.json", "manual.json", "reviewpilot-hard", "hard-A", "hard"),
+    "holdout2": ("holdout2.json", "manual2.json", "reviewpilot-hard2", "hard2-A", "hard_holdout"),
+}
 
-def load_cases() -> dict:
-    return json.loads(KEYS.read_text())
+
+def load_cases(name: str = "hard") -> dict:
+    return json.loads((HERE / SETS[name][0]).read_text())
 
 
-def example(case: dict, repo: str) -> dict:
+def example(case: dict, repo: str, split: str = "hard") -> dict:
     return {
         "inputs": {"repo": repo, "pr": case["pr"]},
         "outputs": {k: case[k] for k in ("case", "type", "clean", "bugs")},
         "metadata": {"case": case["case"], "type": case["type"], "clean_pr": case["clean"]},
-        "split": "hard",
+        "split": split,
     }
 
 
-def sync_dataset(client) -> tuple:
-    keys = load_cases()
-    if client.has_dataset(dataset_name=DATASET):
-        dataset = client.read_dataset(dataset_name=DATASET)
+def sync_dataset(client, name: str = "hard") -> tuple:
+    keys = load_cases(name)
+    _, _, dataset_name, _, split = SETS[name]
+    if client.has_dataset(dataset_name=dataset_name):
+        dataset = client.read_dataset(dataset_name=dataset_name)
     else:
-        dataset = client.create_dataset(DATASET, description=keys["note"])
+        dataset = client.create_dataset(dataset_name, description=keys["note"])
     existing = {ex.inputs["pr"]: ex for ex in client.list_examples(dataset_id=dataset.id)}
     for case in keys["cases"]:
-        ex = example(case, keys["repo"])
+        ex = example(case, keys["repo"], split)
         if case["pr"] in existing:
             client.update_example(existing.pop(case["pr"]).id, **ex)
         else:
@@ -170,29 +177,31 @@ def langsmith_evaluator(outputs: dict, reference_outputs: dict) -> dict:
 # ---- commands ----------------------------------------------------------------------------------
 
 
-def estimate(reps: int) -> float:
-    return per_review_estimate("A") * len(load_cases()["cases"]) * reps * SAFETY
+def estimate(reps: int, name: str = "hard") -> float:
+    return per_review_estimate("A") * len(load_cases(name)["cases"]) * reps * SAFETY
 
 
-def run(client, reps: int, concurrency: int) -> int:
+def run(client, reps: int, concurrency: int, name: str = "hard") -> int:
     from langsmith import evaluate
 
-    cost, total = estimate(reps), spent()
-    print(f"{EXPERIMENT}: 12 PRs x {reps} reps, estimated ${cost:.3f} "
+    _, _, dataset_name, experiment, split = SETS[name]
+    n = len(load_cases(name)["cases"])
+    cost, total = estimate(reps, name), spent()
+    print(f"{experiment}: {n} PRs x {reps} reps, estimated ${cost:.3f} "
           f"(spent so far ${total:.3f}, budget ${BUDGET_USD:.2f})")  # fmt: skip
     if total + cost > BUDGET_USD:
         print(f"Refused: ${total + cost:.3f} would exceed the ${BUDGET_USD:.2f} budget.")
         return 1
     settings = settings_for("A")
-    cases = {c["pr"]: c for c in load_cases()["cases"]}
+    cases = {c["pr"]: c for c in load_cases(name)["cases"]}
     results = evaluate(
         make_target(settings),
-        data=list(client.list_examples(dataset_name=DATASET)),
+        data=list(client.list_examples(dataset_name=dataset_name)),
         evaluators=[langsmith_evaluator],
-        experiment_prefix=EXPERIMENT,
-        description="Hard cases, default config (3 agents, Haiku, max_retries 2)",
+        experiment_prefix=experiment,
+        description=f"Hard cases ({name}), default config (3 agents, Haiku, max_retries 2)",
         metadata={
-            "experiment": EXPERIMENT,
+            "experiment": experiment,
             "agent_model": settings.agent_model,
             "judge_model": settings.judge_model,
         },  # fmt: skip
@@ -201,16 +210,16 @@ def run(client, reps: int, concurrency: int) -> int:
     )
     seen: dict[int, int] = defaultdict(int)
     RESULTS.mkdir(exist_ok=True)
-    with (RESULTS / f"{EXPERIMENT}.jsonl").open("a") as out:
+    with (RESULTS / f"{experiment}.jsonl").open("a") as out:
         for row in results:
             pr = row["example"].inputs["pr"]
             seen[pr] += 1
             outputs = row["run"].outputs or {}
             record = {
-                "experiment": EXPERIMENT,
+                "experiment": experiment,
                 "langsmith_experiment": results.experiment_name,
                 "pr": pr,
-                "split": "hard",
+                "split": split,
                 "rep": seen[pr],
                 "error": row["run"].error,
                 "outputs": outputs,
@@ -222,18 +231,23 @@ def run(client, reps: int, concurrency: int) -> int:
     return 0
 
 
-def load_runs() -> list[dict]:
-    path = RESULTS / f"{EXPERIMENT}.jsonl"
+def load_runs(name: str = "hard") -> list[dict]:
+    path = RESULTS / f"{SETS[name][3]}.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def score() -> int:
+def load_manual(name: str = "hard") -> dict:
+    path = HERE / SETS[name][1]
+    return json.loads(path.read_text()) if path.exists() else {"bugs": {}, "comments": {}}
+
+
+def score(name: str = "hard") -> int:
     """Print every bug result and every comment to mark, regex verdict next to the manual one."""
-    cases = {c["pr"]: c for c in load_cases()["cases"]}
-    manual = json.loads(MANUAL.read_text()) if MANUAL.exists() else {"bugs": {}, "comments": {}}
-    for r in sorted(load_runs(), key=lambda r: (r["pr"], r["rep"])):
+    cases = {c["pr"]: c for c in load_cases(name)["cases"]}
+    manual = load_manual(name)
+    for r in sorted(load_runs(name), key=lambda r: (r["pr"], r["rep"])):
         pr, rep = r["pr"], r["rep"]
         if not r.get("outputs"):
             print(f"#{pr} rep {rep}: RUN FAILED: {r.get('error')}")
@@ -257,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
 
     load_dotenv()
     parser = argparse.ArgumentParser(prog="python -m evals.hard")
+    parser.add_argument("--set", dest="name", choices=SETS, default="hard")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("dataset")
     est = sub.add_parser("estimate")
@@ -267,20 +282,23 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("score")
     args = parser.parse_args(argv)
 
+    name = args.name
     if args.command == "estimate":
-        print(f"{EXPERIMENT}: 12 PRs x {args.reps} reps, estimated ${estimate(args.reps):.3f}; "
+        n = len(load_cases(name)["cases"])
+        print(f"{SETS[name][3]}: {n} PRs x {args.reps} reps, "
+              f"estimated ${estimate(args.reps, name):.3f}; "
               f"spent so far ${spent():.3f} of ${BUDGET_USD:.2f}")  # fmt: skip
         return 0
     if args.command == "score":
-        return score()
+        return score(name)
     from langsmith import Client
 
     client = Client()
     if args.command == "dataset":
-        dataset, n = sync_dataset(client)
+        dataset, n = sync_dataset(client, name)
         print(f"Dataset {dataset.name}: {n} examples")
         return 0
-    return run(client, args.reps, args.concurrency)
+    return run(client, args.reps, args.concurrency, name)
 
 
 if __name__ == "__main__":

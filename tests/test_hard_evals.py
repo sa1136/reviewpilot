@@ -85,3 +85,13 @@ def test_judge_rejected_stage():
     )
     s = score_run({"inline": [], "possible_issues": [{**f, "reason": "no"}]}, case(23))
     assert s["bugs"]["field-reader"]["stage"] == "judge rejected (kept as possible issue)"
+
+
+def test_holdout2_set_has_its_own_keys_and_files():
+    from evals.hard import SETS, example
+
+    keys = load_cases("holdout2")
+    assert [c["pr"] for c in keys["cases"]] == list(range(28, 40))
+    assert len({SETS["hard"][i] for i in range(5)} & {SETS["holdout2"][i] for i in range(5)}) == 0
+    ex = example(keys["cases"][0], keys["repo"], SETS["holdout2"][4])
+    assert ex["split"] == "hard_holdout" and ex["inputs"]["pr"] == 28

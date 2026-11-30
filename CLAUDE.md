@@ -290,7 +290,7 @@ The checkpointer is what lets the graph stop at approval and pick up later, even
   post method, dry run graph). Evaluators are plain code: a bug is caught by an inline comment in
   the same file within 1 line of its line or alt line, or for a missing test by its function on
   the tests line. `evals/run.py` refuses an experiment whose padded estimate would take total spend
-  (sum of saved runs) past $1.50. Every run is saved to `evals/results/<exp>.jsonl`;
+  (sum of saved runs) past $2.00 (raised from $1.50 for the hard eval fixes). Every run is saved to `evals/results/<exp>.jsonl`;
   `evals.run report` rewrites the tables in `evals/RESULTS.md` between its markers.
 - **Stage 9 results** (3 runs each): holdout A (default) 28 of 28 bugs every run, 4 false
   positives on clean PRs over 3 runs (all on the tests only PR), 12 extra comments on buggy PRs,

@@ -23,7 +23,7 @@ from evals.target import make_target
 from reviewpilot.config import Settings, estimate_cost
 
 RESULTS = Path(__file__).parent / "results"
-BUDGET_USD = 1.50
+BUDGET_USD = 2.00
 SAFETY = 1.3  # estimates are padded: output length varies run to run
 HAIKU_REVIEW_USD = 0.0050  # Stage 4 to 8 average per review, all Haiku, before any eval data
 

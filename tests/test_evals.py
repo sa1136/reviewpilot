@@ -210,7 +210,7 @@ def test_target_runs_through_judge_auto_approves_and_never_posts():
 
 
 def test_budget_guard_refuses_an_experiment_over_budget(monkeypatch, capsys):
-    monkeypatch.setattr(eval_run, "spent", lambda: 1.40)
+    monkeypatch.setattr(eval_run, "spent", lambda: eval_run.BUDGET_USD - 0.10)
     monkeypatch.setattr(eval_run, "examples_for", lambda client, splits: [object()] * 10)
     monkeypatch.setattr(eval_run, "per_review_estimate", lambda name: 0.01)
     assert eval_run.run_experiment(None, "A", ["holdout"], 3, 1) == 1

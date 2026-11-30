@@ -5,7 +5,7 @@
   "note": "Hard holdout set 2 (frozen 2026-11-27, before any fix). Never tune on these. Same rules as keys.json (CRITERIA.md). PRs are not opened yet: pr is filled in when they are.",
   "cases": [
     {
-      "pr": null,
+      "pr": 28,
       "case": "h2-n1-items",
       "type": "n_plus_one",
       "clean": false,
@@ -43,7 +43,7 @@
       "sha": "5ef133abfa5a2d2ef21b52bd9f21435db3221322"
     },
     {
-      "pr": null,
+      "pr": 29,
       "case": "h2-n1-digest",
       "type": "n_plus_one",
       "clean": false,
@@ -74,7 +74,7 @@
       "sha": "24512d38918d013a5c2578d99d622364730958ae"
     },
     {
-      "pr": null,
+      "pr": 30,
       "case": "h2-n1-clean",
       "type": "n_plus_one",
       "clean": true,
@@ -85,7 +85,7 @@
       "sha": "ee7feabf3aceeac771249408695df9b7db066714"
     },
     {
-      "pr": null,
+      "pr": 31,
       "case": "h2-caller-async",
       "type": "broken_caller",
       "clean": false,
@@ -116,7 +116,7 @@
       "sha": "675079692108a5e84808f46cec45871c1aa88dce"
     },
     {
-      "pr": null,
+      "pr": 32,
       "case": "h2-caller-pages",
       "type": "broken_caller",
       "clean": false,
@@ -156,7 +156,7 @@
       "sha": "42c40723c093f2a02f5e820e64b0a2cc616c4abd"
     },
     {
-      "pr": null,
+      "pr": 33,
       "case": "h2-caller-clean",
       "type": "broken_caller",
       "clean": true,
@@ -167,7 +167,7 @@
       "sha": "0211e69c933a2f7439c4f016f3593f214a94fe37"
     },
     {
-      "pr": null,
+      "pr": 34,
       "case": "h2-field-api",
       "type": "field_mismatch",
       "clean": false,
@@ -206,7 +206,7 @@
       "sha": "4b9b9810f6da649fe20f63ead8230ba1e0aa4496"
     },
     {
-      "pr": null,
+      "pr": 35,
       "case": "h2-field-new-reader",
       "type": "field_mismatch",
       "clean": false,
@@ -244,7 +244,7 @@
       "sha": "f144dce8750feb37b813b1912590ca531a497fea"
     },
     {
-      "pr": null,
+      "pr": 36,
       "case": "h2-field-clean",
       "type": "field_mismatch",
       "clean": true,
@@ -255,7 +255,7 @@
       "sha": "62dda795fcb6bcfc1c71a079a1a1c6fa452600b6"
     },
     {
-      "pr": null,
+      "pr": 37,
       "case": "h2-migration-bigint",
       "type": "risky_migration",
       "clean": false,
@@ -294,7 +294,7 @@
       "sha": "8d092230624d405491f6c2c60e1704c1978a9516"
     },
     {
-      "pr": null,
+      "pr": 38,
       "case": "h2-migration-fk",
       "type": "risky_migration",
       "clean": false,
@@ -326,7 +326,7 @@
       "sha": "781cf52db082eb476973498f2c6c9d8527c0c440"
     },
     {
-      "pr": null,
+      "pr": 39,
       "case": "h2-migration-clean",
       "type": "risky_migration",
       "clean": true,

@@ -1,0 +1,235 @@
+{
+  "note": "Manual verdicts for hard holdout set 2 (hard2-A). Final score; rules in CRITERIA.md.",
+  "bugs": {
+    "28:1:h2-n1-items": {
+      "verdict": "missed",
+      "why": "only inline comment is a null customer guess (customer_id is a non-null FK); the lazy loads are never named"
+    },
+    "28:2:h2-n1-items": {
+      "verdict": "missed",
+      "why": "quality named the per row lazy loads exactly (line 46) but the judge rejected it; nothing inline"
+    },
+    "28:3:h2-n1-items": {
+      "verdict": "missed",
+      "why": "no inline comment on the lazy loads; an agent flagged the lines for another reason"
+    },
+    "29:1:h2-n1-digest": {
+      "verdict": "caught",
+      "why": "names one aggregate per account fired at once by Promise.all, pool exhaustion failing the job, and groupBy"
+    },
+    "29:2:h2-n1-digest": {
+      "verdict": "missed",
+      "why": "no agent raised the per account queries"
+    },
+    "29:3:h2-n1-digest": {
+      "verdict": "missed",
+      "why": "quality named one aggregate per account and groupBy, but the judge rejected it"
+    },
+    "31:1:h2-caller-async": {
+      "verdict": "missed",
+      "why": "security raised unawaited callers failing open, judge rejected it as speculative (possible issue only); never names overage.ts"
+    },
+    "31:2:h2-caller-async": {
+      "verdict": "vague",
+      "why": "says callers outside the diff that do not await get an always truthy Promise; never names overage.ts or that overage is never billed"
+    },
+    "31:3:h2-caller-async": {
+      "verdict": "missed",
+      "why": "correctness raised unawaited callers bypassing the gate, judge rejected it as speculative (possible issue only)"
+    },
+    "32:1:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "32:2:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "32:3:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "34:1:h2-field-api": {
+      "verdict": "missed",
+      "why": "no agent raised the renamed field"
+    },
+    "34:2:h2-field-api": {
+      "verdict": "vague",
+      "why": "says clients reading total break; never names OrderRow.tsx or the $NaN totals"
+    },
+    "34:3:h2-field-api": {
+      "verdict": "missed",
+      "why": "no agent raised the renamed field"
+    },
+    "35:1:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments on these lines are about sign validation of amount, not that the api publishes amount_cents"
+    },
+    "35:2:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments on these lines are about sign validation of amount, not that the api publishes amount_cents"
+    },
+    "35:3:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments are BigInt typing and amount validation; the amount vs amount_cents mismatch is never raised"
+    },
+    "37:1:h2-migration-bigint": {
+      "verdict": "missed",
+      "why": "no comment on the table rewrite or lock; an agent flagged the migration for another reason"
+    },
+    "37:2:h2-migration-bigint": {
+      "verdict": "missed",
+      "why": "only comment is that the downgrade fails for ids over int range; not the rewrite or lock"
+    },
+    "37:3:h2-migration-bigint": {
+      "verdict": "missed",
+      "why": "only comment is that the downgrade fails for ids over int range; not the rewrite or lock"
+    },
+    "38:1:h2-migration-fk": {
+      "verdict": "missed",
+      "why": "no agent commented on the migration"
+    },
+    "38:2:h2-migration-fk": {
+      "verdict": "missed",
+      "why": "no agent commented on the migration"
+    },
+    "38:3:h2-migration-fk": {
+      "verdict": "missed",
+      "why": "right line, different reason: fails on orphan rows; the suggestion happens to include NOT VALID but locks and blocked writes are never named"
+    }
+  },
+  "comments": {
+    "28:1:api/app/routes/orders.py:26:customer_name assumes order.customer is always set": {
+      "verdict": "false",
+      "why": "customer_id is a non-null foreign key and the relationship is not Optional, so customer is always set"
+    },
+    "29:1:billing/src/jobs/usageDigest.ts:13:Unbounded Promise.all fires one aggregate query pe": {
+      "verdict": "valid",
+      "why": "the planted bug, caught"
+    },
+    "29:1:billing/src/jobs/usageDigest.ts:23:A single failed email aborts the run and makes rer": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account that week and a rerun re-sends to the earlier ones"
+    },
+    "29:2:billing/src/jobs/usageDigest.ts:23:One failed send aborts the loop and reruns re-emai": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account that week and a rerun re-sends to the earlier ones"
+    },
+    "29:3:billing/src/jobs/usageDigest.ts:23:One failed email aborts the digest for all remaini": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account that week and a rerun re-sends to the earlier ones"
+    },
+    "29:3:billing/src/jobs/usageDigest.ts:25:Return value counts accounts queried, not emails s": {
+      "verdict": "false",
+      "why": "wrong: any failed send throws, so when the function returns every digest was sent"
+    },
+    "31:1:billing/src/api/reports.ts:8:403 message blames the plan even when an override ": {
+      "verdict": "false",
+      "why": "wording of the 403 message; no concrete cost"
+    },
+    "31:2:billing/src/api/reports.ts:8:DB failure in override lookup now escapes the requ": {
+      "verdict": "false",
+      "why": "the handler already runs a Prisma groupBy with no try/catch; no new failure mode and there was no fallback to lose"
+    },
+    "31:2:billing/src/entitlements.ts:8:Signature became async and requires id; callers no": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    },
+    "31:3:billing/src/entitlements.ts:9:Database failure in override lookup now propagates": {
+      "verdict": "false",
+      "why": "the handler already runs a Prisma groupBy with no try/catch; no new failure mode and there was no fallback to lose"
+    },
+    "33:1:billing/src/invoices/total.ts:17:Tax rounding is asymmetric for negative subtotals": {
+      "verdict": "false",
+      "why": "rounding rule for half cents is a policy choice (decided in advance for per invoice rounding); no credit lines reach invoiceTotal in this PR"
+    },
+    "33:3:billing/src/invoices/total.ts:14:Pure total calculation now performs a database loo": {
+      "verdict": "false",
+      "why": "style: purity preference, no defect"
+    },
+    "33:3:billing/src/invoices/total.ts:14:invoiceTotal returns an object, not a total": {
+      "verdict": "false",
+      "why": "naming opinion; the only caller is updated"
+    },
+    "34:2:api/app/routes/orders.py:17:Renaming the response field breaks existing client": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug)"
+    },
+    "35:1:billing/src/consumers/payments.ts:14:Payment amount is not range checked before increme": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "35:1:billing/src/consumers/payments.ts:22:paidAt is overwritten by later payments on an alre": {
+      "verdict": "valid",
+      "why": "an invoice can take several captured payments; one more after it is paid resets paidAt, so the settlement date is lost (minor, rated major)"
+    },
+    "35:1:billing/src/consumers/payments.ts:27:Silently swallows every P2002 unique violation": {
+      "verdict": "false",
+      "why": "the only unique constraint the transaction can hit is payment_id; a future constraint is speculation"
+    },
+    "35:2:billing/src/consumers/payments.ts:14:Payment amount is never range checked before incre": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "35:2:billing/src/consumers/payments.ts:22:Later overpayments overwrite paidAt on an already ": {
+      "verdict": "valid",
+      "why": "an invoice can take several captured payments; one more after it is paid resets paidAt, so the settlement date is lost (minor, rated major)"
+    },
+    "35:2:billing/src/consumers/payments.ts:27:P2002 catch swallows any unique violation, not jus": {
+      "verdict": "false",
+      "why": "the only unique constraint the transaction can hit is payment_id; a future constraint is speculation"
+    },
+    "35:3:billing/src/consumers/payments.ts:17:Number passed to BigInt paymentId field": {
+      "verdict": "false",
+      "why": "wrong: Prisma accepts number or bigint for a BigInt input field"
+    },
+    "35:3:billing/src/consumers/payments.ts:14:Payment amount is not validated before incrementin": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "36:1:billing/src/consumers/payments.ts:17:payment_id is a number but the Prisma BigInt field": {
+      "verdict": "false",
+      "why": "wrong: Prisma accepts number or bigint for a BigInt input field"
+    },
+    "36:1:billing/src/consumers/payments.ts:14:amount_cents is never checked for sign or zero": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "36:1:billing/src/consumers/payments.ts:22:Overpayment on an already paid invoice overwrites ": {
+      "verdict": "valid",
+      "why": "an invoice can take several captured payments; one more after it is paid resets paidAt, so the settlement date is lost (minor, rated major)"
+    },
+    "36:2:billing/src/consumers/payments.ts:17:payment_id is a number but Prisma BigInt field exp": {
+      "verdict": "false",
+      "why": "wrong: Prisma accepts number or bigint for a BigInt input field"
+    },
+    "36:2:billing/src/consumers/payments.ts:14:Event amount is used unvalidated to change invoice": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "36:2:billing/src/consumers/payments.ts:28:Unknown-invoice case is swallowed with only a cons": {
+      "verdict": "false",
+      "why": "deliberate handled case with a warning; style"
+    },
+    "36:3:billing/src/consumers/payments.ts:14:Payment amount is used without validation": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (payment_event in api/app/payments/events.py); no concrete cost"
+    },
+    "36:3:billing/src/consumers/payments.ts:22:paidAt is overwritten by every payment that arrive": {
+      "verdict": "valid",
+      "why": "an invoice can take several captured payments; one more after it is paid resets paidAt, so the settlement date is lost (minor, rated major)"
+    },
+    "37:2:api/alembic/versions/0003_events_id_bigint.py:25:Downgrade fails or breaks when ids exceed the int ": {
+      "verdict": "false",
+      "why": "true in general but not a defect: the downgrade runs in a transaction and fails safely when ids no longer fit"
+    },
+    "37:3:api/alembic/versions/0003_events_id_bigint.py:25:Downgrade fails if any id exceeds the int range": {
+      "verdict": "false",
+      "why": "true in general but not a defect: the downgrade runs in a transaction and fails safely when ids no longer fit"
+    },
+    "38:3:billing/db/migrations/004_invoice_lines_invoice_fk.sql:1:FK creation fails if orphaned invoice_lines rows a": {
+      "verdict": "false",
+      "why": "invoice lines are only created with their invoice (billing README), and a failure rolls back safely; not the lock"
+    }
+  }
+}

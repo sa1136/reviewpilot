@@ -206,3 +206,58 @@ Build a fresh set of hard PRs (same four types, new code) as the holdout for jud
   example `PageView`) are realistic and do hint at scale.
 - The #18 clean twin turned out to have a real CSV injection issue. I counted those comments as
   valid, not false.
+
+## Holdout set 2 baseline (step 0, 2026-11-30)
+
+The current default config was run on holdout set 2 before building any fix, as the baseline for
+`docs/FIX_PLAN.md`. Nothing was changed in the engine or prompts first.
+
+**Result: 1 of 24 bug instances caught, 2 vague warnings and 21 misses (manual scores).** The
+regex first pass said 4 caught and 4 vague. Manual reading demoted three of its catches, which
+were the right line for another reason (a null customer guess, a downgrade and an orphan rows
+comment), and two of its vague warnings (amount sign validation, not the field name).
+
+- **Cases:** PRs #28 to #39 on `hard2/base` (api: FastAPI, SQLAlchemy and Alembic; billing:
+  TypeScript, Prisma and SQL migrations; web: React). Keys in `evals/hard/holdout2.json` were
+  frozen (73afd35) before the PRs were opened. Manual verdicts are in `evals/hard/manual2.json`.
+- **Dataset:** LangSmith `reviewpilot-hard2`, experiment `hard2-A-297e5482`. Config: Haiku 5.5
+  for every role, 3 agents, max_retries 2. 3 runs per PR, all 36 with status success. Every run
+  was routed to all three agents. Nothing was posted.
+
+| By type (12 instances each) | Caught | Vague | Missed |
+|---|---|---|---|
+| Performance and migration (fix 1's target) | 1 | 0 | 11 |
+| Cross file: callers and fields (fix 2's target) | 0 | 2 | 10 |
+
+| PR | Branch | Type | Bug result (reps 1, 2, 3) | False | Valid | Avg cost | Avg time |
+|---|---|---|---|---|---|---|---|
+| #28 | merchant-orders-items | N+1 | missed, missed, missed | 1 | 0 | $0.0028 | 15.0 s |
+| #29 | usage-digest | N+1 | caught, missed, missed | 1 | 3 | $0.0026 | 13.7 s |
+| #30 | merchant-orders-lines | N+1 | clean | 0 | 0 | $0.0024 | 10.5 s |
+| #31 | feature-overrides | broken caller | missed, vague, missed | 3 | 1 | $0.0024 | 10.3 s |
+| #32 | one-based-pages | broken caller | missed, missed, missed | 0 | 0 | $0.0010 | 5.0 s |
+| #33 | invoice-tax | broken caller | clean | 3 | 0 | $0.0030 | 11.7 s |
+| #34 | total-cents | field mismatch | missed, vague, missed | 0 | 1 | $0.0006 | 3.8 s |
+| #35 | mark-invoices-paid | field mismatch | missed, missed, missed | 6 | 2 | $0.0033 | 13.3 s |
+| #36 | record-payments | field mismatch | clean | 6 | 2 | $0.0039 | 16.6 s |
+| #37 | events-bigint | risky migration | missed, missed, missed | 2 | 0 | $0.0021 | 11.9 s |
+| #38 | invoice-lines-fk | risky migration | missed, missed, missed | 1 | 0 | $0.0008 | 5.1 s |
+| #39 | invoice-lines-constraint | risky migration | clean | 0 | 0 | $0.0015 | 11.7 s |
+
+False and Valid count inline comments outside test files that are not a catch, over 3 runs.
+
+- **Where the 23 misses and vague warnings stopped:** 8 no agent flagged it; 4 flagged the line
+  for another reason; 7 had an inline comment on the line for another reason or only a vague
+  warning; 4 were found by an agent and rejected by the judge (2 N+1 findings that named the per
+  row queries, and 2 unawaited caller findings rejected as speculation about code not shown).
+- **False alarms on clean twins:** 9 (#33: 3, #36: 6), the same count as hard set 1. 2 valid
+  comments on #36: a later payment on an already paid invoice resets `paidAt`. That is a real
+  but minor side issue I did not plan for. I counted those comments as valid.
+- **Comments on buggy PRs:** 14 false and 7 valid. Recurring false ones: Prisma rejecting a
+  number for a BigInt field (wrong), unchecked payment amounts from the internal api, and DB
+  errors in a handler that already had unguarded DB calls.
+- **Cost and time:** $0.0793 for 36 reviews (estimate $0.123), $0.0022 and 10.7 s per review on
+  average, about 20k input tokens per review including cached reads. 4 of 36 reviews used a
+  second round.
+- **Budget:** eval spend is now $1.071 of the $2.00 cap (raised from $1.50 for the fix
+  measurements).
