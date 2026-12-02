@@ -35,7 +35,9 @@ EXPERIMENTS = {
         "Sonnet for correctness only",
         {"model_overrides": {"correctness": "claude-sonnet-5-5"}},
     ),
+    "E": ("A plus the data agent (4 agents)", {"num_agents": 4}),
 }
+DATA_AGENT_FACTOR = 1.3  # docs/FIX_PLAN.md: about +25 to 30% on a review routed to it
 
 
 def settings_for(name: str) -> Settings:
@@ -60,6 +62,8 @@ def spent() -> float:
 def per_review_estimate(name: str) -> float:
     """From experiment A's saved runs when there are any, else the historical average."""
     base_rows = [r for r in load_rows("A") if r.get("outputs")]
+    if name == "E":  # assumes every PR is routed to the data agent, so it errs high
+        return per_review_estimate("A") * DATA_AGENT_FACTOR
     if not base_rows:
         factor = {"D": 6.0}.get(name, 1.0)  # Sonnet is 20x Haiku, on one of four calls
         return HAIKU_REVIEW_USD * factor

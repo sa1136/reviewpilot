@@ -9,7 +9,7 @@ Rules, in order (a finding is dropped at the first rule it fails, with the reaso
 5. repeat          not the same issue (same file, same line, similar title) as a finding the judge
                    already saw in an earlier round, accepted or not
 6. duplicate       not the same issue as another finding this round; when agents collide, the
-                   lane owner (agent order: correctness, security, quality) keeps its finding
+                   lane owner (agent order: correctness, security, quality, data) keeps its finding
 """
 
 import re

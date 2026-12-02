@@ -36,7 +36,7 @@ Single source of truth for building ReviewPilot in Claude Code. CLAUDE.md holds 
 
 ## Decisions log (do not undo without asking)
 
-* Agents: correctness, security, quality. `num_agents` 1 runs correctness, 2 adds quality, 3 runs all.
+* Agents: correctness, security, quality, data. `num_agents` 1 runs correctness, 2 adds quality, 3 adds security, 4 (default) adds data, which runs only on PRs that touch data code (fix 1, not measured yet).
 * Router is plain code and records a reason for every agent, including skipped ones.
 * `max_retries` counts retries (default 2, so 3 rounds). Hard cap is 15 total rounds, in code.
 * Inline comments only on added lines. Context line findings go to the summary.

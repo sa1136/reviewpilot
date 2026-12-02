@@ -1,11 +1,12 @@
-"""Sub agent nodes: correctness, security, quality."""
+"""Sub agent nodes: correctness, security, quality, data."""
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from reviewpilot.events import emit
 from reviewpilot.llm import call_model
-from reviewpilot.models import FileDiff
+from reviewpilot.models import FileDiff, Finding
 from reviewpilot.prompts import agent_system_prompt
+from reviewpilot.router import data_files
 
 
 def cached_system(text: str) -> SystemMessage:
@@ -33,8 +34,17 @@ def untrusted_pr_block(state: dict) -> str:
     )
 
 
+def agent_view(name: str, state: dict) -> dict:
+    """What an agent is shown. The data agent gets only the files that touch data."""
+    if name != "data":
+        return state
+    diffs = {f.path: f.numbered_patch for f in state["files"]}
+    keep = data_files(list(diffs), diffs)
+    return {**state, "files": [f for f in state["files"] if f.path in keep]}
+
+
 def build_agent_messages(name: str, state: dict) -> list:
-    parts = [untrusted_pr_block(state)]
+    parts = [untrusted_pr_block(agent_view(name, state))]
     feedback = state.get("judge_feedback", {}).get(name)
     if feedback:
         parts.append(f"<judge_feedback>\n{feedback}\n</judge_feedback>")
@@ -69,8 +79,9 @@ def make_agent_node(name: str, model, model_name: str):
             emit("agent_failed", agent=name, round=rnd, error=result.error,
                  latency_ms=result.usage["latency_ms"])  # fmt: skip
             return {"errors": [error], "usage": [result.usage]}
-        findings = [
-            f.model_copy(update={"agent": name, "round": rnd}) for f in result.parsed.findings
+        findings = [  # always a plain Finding, whatever schema the model answered with
+            Finding.model_validate({**f.model_dump(), "agent": name, "round": rnd})
+            for f in result.parsed.findings
         ]
         emit("agent_finished", agent=name, round=rnd, findings=len(findings),
              latency_ms=result.usage["latency_ms"])  # fmt: skip

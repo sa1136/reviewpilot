@@ -69,8 +69,19 @@ The checkpointer is what lets the graph stop at approval and pick up later, even
 
 ## Decisions made during the build
 
+- **Data agent** (fix 1 of `docs/FIX_PLAN.md`, built, not measured yet): a fourth agent, `data`,
+  for N+1 queries and risky migrations (categories `n_plus_one`, `migration_lock`, no severity
+  floor). `num_agents` is now 1 to 4, default 4. The router (`router.data_files`) runs it only
+  when a code file (not docs or tests) is a migration (`migrations/`, `alembic/versions/`,
+  `*.sql`), a model or schema file (`models.py`, `schema.py`, `*.prisma`, `models/`), or its diff
+  has `objects.`, `select(`, `prisma.` or `session.` calls. It is shown the PR title, body and only
+  those files. It has its own output schema, so the other agents' and the judge's requests are
+  unchanged. Judge rejects of its findings drop silently; the judge and other prompts were not
+  touched. The `large_tables` option was not built. Evals: config `E` is the 4 agent run
+  (`evals.run experiment E`, `evals.hard --config E`); `A` to `D` stay at 3 agents.
 - **Agents and `num_agents`:** correctness, security, quality (quality covers tests too).
-  `Settings.reviewers()`: 1 = correctness, 2 = correctness + quality, 3 = all (default 3).
+  `Settings.reviewers()`: 1 = correctness, 2 = correctness + quality, 3 = plus security,
+  4 = plus data (default 4).
 - **Router rules** (`router.py`, plain code, from reviewable paths): docs only (md, txt, rst) ->
   quality; tests only (test files, optionally plus docs) -> correctness + quality; any code -> all
   enabled; security is added whenever a path matches auth, login, token, secret, password,
@@ -322,7 +333,7 @@ reviewpilot/                # the engine (Python)
   output.py   comment plan (inline / nits / overflow) and the summary text
   graph.py    StateGraph wiring, fetch_pr, router node, post_review
   cli.py      python -m reviewpilot --repo o/r --pr 12 --dry-run
-  prompts/    correctness.md security.md quality.md judge.md agent_rules.md
+  prompts/    correctness.md security.md quality.md data.md judge.md agent_rules.md
 api/          FastAPI: app.py (create_app, endpoints), main.py (local entry), public.py (public demo
               entry), limits.py, visitors.py, runner.py (runs, events, snapshots), store.py
               (history + event log), schemas.py (request and response models)

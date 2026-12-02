@@ -93,7 +93,7 @@ export function ReviewView({ reviewId }: { reviewId: string }) {
 
       <Card className="space-y-4 p-4 sm:p-5">
         {view.routed ? <RouterLine view={view} /> : <Skeleton className="h-4 w-64" />}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {AGENTS.map((name) => (
             <AgentCard key={name} agent={view.agents[name]} />
           ))}
@@ -228,7 +228,7 @@ export function ReviewSkeleton() {
       </div>
       <Card className="space-y-4 p-5">
         <Skeleton className="h-4 w-64" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />
           ))}

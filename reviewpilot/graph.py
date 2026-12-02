@@ -95,7 +95,8 @@ def build_graph(
         }
 
     def router(state: ReviewState) -> dict:
-        agents, reasons = route([f.path for f in state["files"]], enabled)
+        diffs = {f.path: f.numbered_patch for f in state["files"]}
+        agents, reasons = route(list(diffs), enabled, diffs)
         emit("route_decided", agents=agents, reasons=reasons)
         return {"route": agents, "route_reasons": reasons}
 

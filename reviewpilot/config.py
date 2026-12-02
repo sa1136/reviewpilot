@@ -10,13 +10,14 @@ from dotenv import load_dotenv
 MAX_LOOPS_CAP = 15
 
 # Sub agents, in display and fan out order.
-AVAILABLE_AGENTS = ("correctness", "security", "quality")
+AVAILABLE_AGENTS = ("correctness", "security", "quality", "data")
 
 # Which agents num_agents enables. Correctness first: bugs matter more than style.
 AGENTS_BY_COUNT = {
     1: ("correctness",),
     2: ("correctness", "quality"),
     3: ("correctness", "security", "quality"),
+    4: ("correctness", "security", "quality", "data"),
 }
 
 # USD per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
@@ -103,7 +104,7 @@ class Settings:
     github_token: str | None = None
     github_api_url: str = "https://api.github.com"
 
-    num_agents: int = 3
+    num_agents: int = 4
     max_retries: int = 2
     max_loops_cap: int = MAX_LOOPS_CAP
     max_files: int = 40
@@ -150,7 +151,7 @@ class Settings:
         return max(0, min(self.max_retries, cap - 1))
 
     def reviewers(self) -> list[str]:
-        """Sub agents enabled by num_agents (clamped to 1..3). The router may run fewer."""
+        """Sub agents enabled by num_agents (clamped to 1..4). The router may run fewer."""
         count = min(max(self.num_agents, 1), len(AVAILABLE_AGENTS))
         return list(AGENTS_BY_COUNT[count])
 
@@ -169,7 +170,7 @@ class Settings:
             anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
             github_token=os.getenv("GITHUB_TOKEN") or None,
             github_api_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
-            num_agents=_int("REVIEWPILOT_NUM_AGENTS", 3),
+            num_agents=_int("REVIEWPILOT_NUM_AGENTS", 4),
             max_retries=_int("REVIEWPILOT_MAX_RETRIES", 2),
             max_files=_int("REVIEWPILOT_MAX_FILES", 40),
             max_patch_chars=_int("REVIEWPILOT_MAX_PATCH_CHARS", 12000),

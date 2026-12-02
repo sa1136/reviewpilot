@@ -2,7 +2,7 @@ import pytest
 
 from reviewpilot.prompts import agent_system_prompt, load_prompt
 
-AGENTS = ["correctness", "security", "quality"]
+AGENTS = ["correctness", "security", "quality", "data"]
 
 
 @pytest.mark.parametrize("agent", AGENTS)

@@ -32,7 +32,7 @@ describe("reviewReducer on the real PR #4 log", () => {
 
   it("agents run in parallel, then finish with findings and time", () => {
     const running = feed(events.slice(0, 5));
-    expect(Object.values(running.agents).map((a) => a.status)).toEqual(["running", "running", "running"]);
+    expect(Object.values(running.agents).map((a) => a.status)).toEqual(["running", "running", "running", "skipped"]);
     const done = feed(upTo("validate_done").slice(0, -1));
     expect(done.agents.correctness).toMatchObject({ status: "done", findings: 2, latencyMs: 8067, round: 1 });
     expect(done.agents.quality).toMatchObject({ status: "done", findings: 3, latencyMs: 10182 });

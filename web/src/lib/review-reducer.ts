@@ -12,7 +12,7 @@ import type {
   Usage,
 } from "./api";
 
-export const AGENTS = ["correctness", "security", "quality"] as const;
+export const AGENTS = ["correctness", "security", "quality", "data"] as const;
 export const STEPS = ["Fetch", "Route", "Review", "Validate", "Judge", "Your approval", "Posted"] as const;
 const S = { fetch: 0, route: 1, review: 2, validate: 3, judge: 4, approval: 5, posted: 6, done: 7 };
 

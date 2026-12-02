@@ -1,4 +1,6 @@
-from reviewpilot.router import is_security_sensitive, is_test, route
+import pytest
+
+from reviewpilot.router import data_files, is_security_sensitive, is_test, route
 
 ALL = ["correctness", "security", "quality"]
 
@@ -75,3 +77,60 @@ def test_no_files():
     agents, reasons = route([], ALL)
     assert agents == []
     assert all(r == "skipped: no reviewable files" for r in reasons.values())
+
+
+WITH_DATA = [*ALL, "data"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "shop/migrations/0002_add_index.py",
+        "api/alembic/versions/0003_ids.py",
+        "db/schema.sql",
+        "prisma/schema.prisma",
+        "shop/models.py",
+        "app/models/order.py",
+    ],
+)
+def test_data_runs_for_migrations_models_and_schemas(path):
+    agents, reasons = route([path], WITH_DATA)
+    assert "data" in agents
+    assert path in reasons["data"]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "Order.objects.filter(user=user)",
+        "stmt = select(Order)",
+        "await prisma.order.findMany()",
+        "session.query(Order).all()",
+    ],
+)
+def test_data_runs_for_orm_calls_in_the_diff(code):
+    agents, reasons = route(["shop/views.py"], WITH_DATA, {"shop/views.py": f"    1 + {code}"})
+    assert agents == WITH_DATA
+    assert reasons["data"] == "ORM or query call: shop/views.py"
+
+
+def test_data_is_skipped_without_data_code():
+    diff = "    1 + input.select_all()\n    2 + user = request.session"
+    agents, reasons = route(["src/cart.py"], WITH_DATA, {"src/cart.py": diff})
+    assert agents == ALL
+    assert reasons["data"] == "skipped: no data code in the diff"
+
+
+def test_data_ignores_docs_and_tests():
+    paths = ["docs/migrations/notes.md", "tests/test_models.py"]
+    diffs = {"tests/test_models.py": "    1 + Order.objects.create()"}
+    assert data_files(paths, diffs) == {}
+    agents, reasons = route(paths, WITH_DATA, diffs)
+    assert "data" not in agents
+    assert reasons["data"] == "skipped: tests only PR"
+
+
+def test_data_needs_to_be_enabled():
+    agents, reasons = route(["shop/models.py"], ALL)
+    assert "data" not in agents
+    assert reasons["data"].startswith("skipped: not enabled by num_agents")

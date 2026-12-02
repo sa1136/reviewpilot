@@ -95,3 +95,14 @@ def test_holdout2_set_has_its_own_keys_and_files():
     assert len({SETS["hard"][i] for i in range(5)} & {SETS["holdout2"][i] for i in range(5)}) == 0
     ex = example(keys["cases"][0], keys["repo"], SETS["holdout2"][4])
     assert ex["split"] == "hard_holdout" and ex["inputs"]["pr"] == 28
+
+
+def test_each_config_has_its_own_results_file():
+    from evals.hard import results_name
+    from evals.run import settings_for
+
+    assert results_name("holdout2") == "hard2-A"  # the saved baseline
+    assert results_name("holdout2", "E") == "hard2-E"
+    assert results_name("hard", "E") == "hard-E"
+    assert "data" not in settings_for("A").reviewers()
+    assert "data" in settings_for("E").reviewers()

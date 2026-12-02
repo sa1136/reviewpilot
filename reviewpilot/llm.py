@@ -15,6 +15,7 @@ from reviewpilot.config import AVAILABLE_AGENTS, Settings, estimate_cost
 from reviewpilot.models import (
     LANE_CATEGORIES,
     AgentOutput,
+    DataAgentOutput,
     Finding,
     FindingDecision,
     JudgeVerdict,
@@ -24,7 +25,9 @@ ModelFactory = Callable[[str], Any]
 
 
 def schema_for(role: str) -> type:
-    return JudgeVerdict if role == "judge" else AgentOutput
+    if role == "judge":
+        return JudgeVerdict
+    return DataAgentOutput if role == "data" else AgentOutput
 
 
 def get_model(role: str, settings: Settings):

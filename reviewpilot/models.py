@@ -1,9 +1,9 @@
 """Pydantic models shared across the graph."""
 
 import hashlib
-from typing import Literal
+from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, WithJsonSchema, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
 Severity = Literal["critical", "major", "minor", "nit"]
@@ -39,6 +39,7 @@ LANE_CATEGORIES: dict[str, tuple[str, ...]] = {
         "weak_test",
         "maintainability",
     ),
+    "data": ("n_plus_one", "migration_lock"),  # no severity floor
 }
 # Minimum severity by category, applied in code after the judge. The judge may raise a severity
 # but never lower it below this floor. Every correctness category is a crash or a wrong result.
@@ -80,6 +81,12 @@ Category = Literal[
     "weak_test",
     "maintainability",
 ]
+# The data agent's categories. Kept apart so the other agents' output schema does not list them.
+DataCategory = Literal["n_plus_one", "migration_lock"]
+AnyCategory = Annotated[
+    Category | DataCategory,
+    WithJsonSchema({"type": "string", "enum": list(get_args(Category))}),
+]
 
 
 class FileDiff(BaseModel):
@@ -103,7 +110,7 @@ class Finding(BaseModel):
     file: str = Field(description="Path of the file in the PR")
     line: int = Field(description="New side line number taken from the numbered diff")
     severity: Severity
-    category: Category = Field(description="One of the categories allowed for your role")
+    category: AnyCategory = Field(description="One of the categories allowed for your role")
     title: str = Field(description="One line summary")
     body: str = Field(description="Why it matters, 1 to 3 sentences")
     suggestion: str | None = Field(default=None, description="Optional fix")
@@ -128,6 +135,17 @@ class Finding(BaseModel):
 
 class AgentOutput(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
+    notes: str = ""
+
+
+class DataFinding(Finding):
+    """What the data agent's model is asked for; stored as a plain Finding."""
+
+    category: DataCategory = Field(description="One of the categories allowed for your role")
+
+
+class DataAgentOutput(BaseModel):
+    findings: list[DataFinding] = Field(default_factory=list)
     notes: str = ""
 
 

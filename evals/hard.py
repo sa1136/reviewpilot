@@ -6,6 +6,8 @@ risky migrations. Measure only: never tune prompts on these PRs (#16 to #27).
     uv run python -m evals.hard run [--reps 3]       # default config (experiment A), never posts
     uv run python -m evals.hard score                # strict scores from the saved runs
 
+`--config E` (4 agents, with the data agent) writes to its own results file, e.g. hard2-E.jsonl.
+
 Every command takes `--set holdout2` for hard holdout set 2 (PRs #28 to #39, `holdout2.json`,
 frozen before any fix): dataset "reviewpilot-hard2", runs in evals/results/hard2-A.jsonl,
 manual verdicts in evals/hard/manual2.json. Never tune on it either.
@@ -25,7 +27,15 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from evals.run import BUDGET_USD, RESULTS, SAFETY, per_review_estimate, settings_for, spent
+from evals.run import (
+    BUDGET_USD,
+    EXPERIMENTS,
+    RESULTS,
+    SAFETY,
+    per_review_estimate,
+    settings_for,
+    spent,
+)
 from evals.target import make_target
 from reviewpilot.router import is_test
 
@@ -177,29 +187,37 @@ def langsmith_evaluator(outputs: dict, reference_outputs: dict) -> dict:
 # ---- commands ----------------------------------------------------------------------------------
 
 
-def estimate(reps: int, name: str = "hard") -> float:
-    return per_review_estimate("A") * len(load_cases(name)["cases"]) * reps * SAFETY
+def results_name(name: str, config: str = "A") -> str:
+    """Results file and experiment name. Each config gets its own, so a baseline is never mixed
+    with later runs."""
+    experiment = SETS[name][3]
+    return experiment if config == "A" else f"{experiment.removesuffix('-A')}-{config}"
 
 
-def run(client, reps: int, concurrency: int, name: str = "hard") -> int:
+def estimate(reps: int, name: str = "hard", config: str = "A") -> float:
+    return per_review_estimate(config) * len(load_cases(name)["cases"]) * reps * SAFETY
+
+
+def run(client, reps: int, concurrency: int, name: str = "hard", config: str = "A") -> int:
     from langsmith import evaluate
 
-    _, _, dataset_name, experiment, split = SETS[name]
+    _, _, dataset_name, _, split = SETS[name]
+    experiment = results_name(name, config)
     n = len(load_cases(name)["cases"])
-    cost, total = estimate(reps, name), spent()
+    cost, total = estimate(reps, name, config), spent()
     print(f"{experiment}: {n} PRs x {reps} reps, estimated ${cost:.3f} "
           f"(spent so far ${total:.3f}, budget ${BUDGET_USD:.2f})")  # fmt: skip
     if total + cost > BUDGET_USD:
         print(f"Refused: ${total + cost:.3f} would exceed the ${BUDGET_USD:.2f} budget.")
         return 1
-    settings = settings_for("A")
+    settings = settings_for(config)
     cases = {c["pr"]: c for c in load_cases(name)["cases"]}
     results = evaluate(
         make_target(settings),
         data=list(client.list_examples(dataset_name=dataset_name)),
         evaluators=[langsmith_evaluator],
         experiment_prefix=experiment,
-        description=f"Hard cases ({name}), default config (3 agents, Haiku, max_retries 2)",
+        description=f"Hard cases ({name}), {EXPERIMENTS[config][0]}",
         metadata={
             "experiment": experiment,
             "agent_model": settings.agent_model,
@@ -231,8 +249,8 @@ def run(client, reps: int, concurrency: int, name: str = "hard") -> int:
     return 0
 
 
-def load_runs(name: str = "hard") -> list[dict]:
-    path = RESULTS / f"{SETS[name][3]}.jsonl"
+def load_runs(name: str = "hard", config: str = "A") -> list[dict]:
+    path = RESULTS / f"{results_name(name, config)}.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -243,11 +261,11 @@ def load_manual(name: str = "hard") -> dict:
     return json.loads(path.read_text()) if path.exists() else {"bugs": {}, "comments": {}}
 
 
-def score(name: str = "hard") -> int:
+def score(name: str = "hard", config: str = "A") -> int:
     """Print every bug result and every comment to mark, regex verdict next to the manual one."""
     cases = {c["pr"]: c for c in load_cases(name)["cases"]}
     manual = load_manual(name)
-    for r in sorted(load_runs(name), key=lambda r: (r["pr"], r["rep"])):
+    for r in sorted(load_runs(name, config), key=lambda r: (r["pr"], r["rep"])):
         pr, rep = r["pr"], r["rep"]
         if not r.get("outputs"):
             print(f"#{pr} rep {rep}: RUN FAILED: {r.get('error')}")
@@ -272,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
     load_dotenv()
     parser = argparse.ArgumentParser(prog="python -m evals.hard")
     parser.add_argument("--set", dest="name", choices=SETS, default="hard")
+    parser.add_argument("--config", choices=sorted(EXPERIMENTS), default="A")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("dataset")
     est = sub.add_parser("estimate")
@@ -285,12 +304,12 @@ def main(argv: list[str] | None = None) -> int:
     name = args.name
     if args.command == "estimate":
         n = len(load_cases(name)["cases"])
-        print(f"{SETS[name][3]}: {n} PRs x {args.reps} reps, "
-              f"estimated ${estimate(args.reps, name):.3f}; "
+        print(f"{results_name(name, args.config)}: {n} PRs x {args.reps} reps, "
+              f"estimated ${estimate(args.reps, name, args.config):.3f}; "
               f"spent so far ${spent():.3f} of ${BUDGET_USD:.2f}")  # fmt: skip
         return 0
     if args.command == "score":
-        return score(name)
+        return score(name, args.config)
     from langsmith import Client
 
     client = Client()
@@ -298,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
         dataset, n = sync_dataset(client, name)
         print(f"Dataset {dataset.name}: {n} examples")
         return 0
-    return run(client, args.reps, args.concurrency, name)
+    return run(client, args.reps, args.concurrency, name, args.config)
 
 
 if __name__ == "__main__":
