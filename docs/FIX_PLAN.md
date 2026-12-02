@@ -20,7 +20,7 @@ set 1. Hard set 1 is effectively a tuning set once we start building fixes.
 
 **Built 2026-12-02. Holdout 2: 8 of 12 performance and migration instances caught (baseline 1);
 2 false alarms on this lane's clean twins, neither from the data agent. Stage 9 regression check
-not run. Details in `docs/HARD_EVALS.md`.** Not built: `large_tables`, and the guard "the judge rejects
+(1 rep): 28 of 28, 3 false positives, but no PR there reaches the data agent. Details in `docs/HARD_EVALS.md`.** Not built: `large_tables`, and the guard "the judge rejects
 size claims with no evidence" (the judge is unchanged; the rule is only in the data prompt).
 
 **Holdout 2 is not fully blind for Fix 1.** The data prompt (`reviewpilot/prompts/data.md`) was

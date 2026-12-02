@@ -322,5 +322,24 @@ blindness note above.
      names `overage.ts` or unbilled overage. If caught, the total is 9 and 0 vague.
 - **Scoring note:** `evals.hard score` does not list a comment that the regex counted as a catch,
   even where the manual verdict demoted it. The comment counts above are from the verdict files.
-- **Not yet run:** the regression check on the Stage 9 holdout (#6 to #15).
+- **Regression check:** run afterwards, see below.
 - **Budget:** $0.0867 for 36 reviews (estimate $0.160). Eval spend is now $1.158 of $2.00.
+
+### Regression check on the Stage 9 holdout (config E, 1 rep, 2026-12-02)
+
+Commit `71ad52b` (engine as of `3c1775c`), LangSmith experiment `stage9-E-654d3653`, runs in
+`evals/results/E.jsonl`. Baseline is config A on the same 10 PRs, shown as its range over 3 reps.
+
+| Metric | Baseline (A) | Config E |
+|---|---|---|
+| Bugs caught | 28 of 28 every rep | 28 of 28 |
+| False positives | 4 to 8 | 3 |
+| on the 3 clean PRs | 1 to 2 | 1 |
+| extra on buggy PRs | 3 to 6 | 2 |
+| Cost per review | $0.0024 | $0.0025 |
+| Time per review | 11.1 s | 18.4 s |
+
+No PR was routed to the data agent, so this checks that Fix 1 leaves reviews without data code
+alone (routing 10 of 10). It says nothing about the data agent's noise on ordinary PRs. The extra
+time cannot come from the data agent, which never ran; its cause was not investigated. Eval spend
+is now $1.183 of $2.00.

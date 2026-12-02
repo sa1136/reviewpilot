@@ -70,7 +70,7 @@ The checkpointer is what lets the graph stop at approval and pick up later, even
 ## Decisions made during the build
 
 - **Data agent** (fix 1 of `docs/FIX_PLAN.md`, holdout 2 measured in
-  `docs/HARD_EVALS.md`, Stage 9 regression not run): a fourth agent, `data`,
+  `docs/HARD_EVALS.md`, Stage 9 regression 28 of 28, 1 rep): a fourth agent, `data`,
   for N+1 queries and risky migrations (categories `n_plus_one`, `migration_lock`, no severity
   floor). `num_agents` is now 1 to 4, default 4. The router (`router.data_files`) runs it only
   when a code file (not docs or tests) is a migration (`migrations/`, `alembic/versions/`,
