@@ -21,6 +21,14 @@ set 1. Hard set 1 is effectively a tuning set once we start building fixes.
 **Built 2026-12-02, not measured yet.** Not built: `large_tables`, and the guard "the judge rejects
 size claims with no evidence" (the judge is unchanged; the rule is only in the data prompt).
 
+**Holdout 2 is not fully blind for Fix 1.** The data prompt (`reviewpilot/prompts/data.md`) was
+written after this plan had named the safe patterns that the clean twins use (below, under "False
+alarms, more likely"). The prompt states them in general form (relation loaded up front,
+concurrent index, NOT VALID with separate validation). Before writing it, Claude had also seen a
+few lines of holdout 2 verdicts and results while adding the `paidAt` note, including the name of
+one holdout 2 migration file. Read the Fix 1 holdout 2 numbers, the clean twins above all, with
+that in mind.
+
 **What:**
 - A fourth agent, `data`: N+1 queries and risky migrations.
 - Router: runs when a path is a migration (`migrations/`, `alembic/versions/`, `*.sql`), a model

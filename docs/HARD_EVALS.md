@@ -262,3 +262,12 @@ False and Valid count inline comments outside test files that are not a catch, o
   second round.
 - **Budget:** eval spend is now $1.071 of the $2.00 cap (raised from $1.50 for the fix
   measurements).
+
+### Holdout 2 is not fully blind for Fix 1 (added 2026-12-02)
+
+The numbers above are the baseline, from before Fix 1, and are not affected. The data agent's
+prompt was written after `docs/FIX_PLAN.md` had named the safe patterns that the clean twins use,
+and it states them in general form (relation loaded up front, concurrent index, NOT VALID with
+separate validation). Before writing it, Claude had also seen a few lines of holdout 2 verdicts
+and results while adding the `paidAt` note, including the name of one holdout 2 migration file.
+So a holdout 2 result for Fix 1, the clean twins above all, is not a fully blind measurement.
