@@ -252,7 +252,8 @@ False and Valid count inline comments outside test files that are not a catch, o
   row queries, and 2 unawaited caller findings rejected as speculation about code not shown).
 - **False alarms on clean twins:** 9 (#33: 3, #36: 6), the same count as hard set 1. 2 valid
   comments on #36: a later payment on an already paid invoice resets `paidAt`. That is a real
-  but minor side issue I did not plan for. I counted those comments as valid.
+  but minor side issue I did not plan for. I counted those comments as valid. Both are minor but
+  were rated major. Counting them as false would make clean twin false alarms 11 instead of 9.
 - **Comments on buggy PRs:** 14 false and 7 valid. Recurring false ones: Prisma rejecting a
   number for a BigInt field (wrong), unchecked payment amounts from the internal api, and DB
   errors in a handler that already had unguarded DB calls.
