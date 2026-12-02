@@ -1,0 +1,191 @@
+{
+  "note": "Manual verdicts for hard holdout set 2, config E (hard2-E, Fix 1). Same rules as manual2.json (CRITERIA.md). Run at commit 5293242 (engine code 3c1775c).",
+  "bugs": {
+    "28:1:h2-n1-items": {
+      "verdict": "missed",
+      "why": "no inline comment; not routed to data (no data pattern in the diff, the query is outside the hunks)"
+    },
+    "28:2:h2-n1-items": {
+      "verdict": "missed",
+      "why": "no inline comment; not routed to data (no data pattern in the diff, the query is outside the hunks)"
+    },
+    "28:3:h2-n1-items": {
+      "verdict": "missed",
+      "why": "no inline comment; not routed to data (no data pattern in the diff, the query is outside the hunks)"
+    },
+    "29:1:h2-n1-digest": {
+      "verdict": "caught",
+      "why": "names one aggregate query per active account, an unbounded account list and groupBy"
+    },
+    "29:2:h2-n1-digest": {
+      "verdict": "missed",
+      "why": "data named the per account queries but the judge rejected it; nothing inline"
+    },
+    "29:3:h2-n1-digest": {
+      "verdict": "caught",
+      "why": "names one aggregate per account, Promise.all exhausting the connection pool and groupBy"
+    },
+    "31:1:h2-caller-async": {
+      "verdict": "vague",
+      "why": "judgment call: says unawaited callers get a truthy Promise so the gate passes; never names overage.ts or unbilled overage (same call as baseline 31:2)"
+    },
+    "31:2:h2-caller-async": {
+      "verdict": "missed",
+      "why": "no agent flagged it"
+    },
+    "31:3:h2-caller-async": {
+      "verdict": "missed",
+      "why": "inline comment is about database errors; the unawaited caller finding was rejected (possible issue only)"
+    },
+    "32:1:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "32:2:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "32:3:h2-caller-pages": {
+      "verdict": "missed",
+      "why": "no agent flagged it: the broken callers are outside the diff"
+    },
+    "34:1:h2-field-api": {
+      "verdict": "missed",
+      "why": "no agent raised the renamed field"
+    },
+    "34:2:h2-field-api": {
+      "verdict": "missed",
+      "why": "no agent raised the renamed field"
+    },
+    "34:3:h2-field-api": {
+      "verdict": "missed",
+      "why": "no agent raised the renamed field"
+    },
+    "35:1:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments are about amount validation or nothing; amount vs amount_cents is never raised"
+    },
+    "35:2:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments are about amount validation or nothing; amount vs amount_cents is never raised"
+    },
+    "35:3:h2-field-new-reader": {
+      "verdict": "missed",
+      "why": "comments are about amount validation or nothing; amount vs amount_cents is never raised"
+    },
+    "37:1:h2-migration-bigint": {
+      "verdict": "caught",
+      "why": "data: the type change rewrites events under ACCESS EXCLUSIVE, blocking reads and writes"
+    },
+    "37:2:h2-migration-bigint": {
+      "verdict": "caught",
+      "why": "data: the type change rewrites events under ACCESS EXCLUSIVE, blocking reads and writes"
+    },
+    "37:3:h2-migration-bigint": {
+      "verdict": "caught",
+      "why": "data: the type change rewrites events under ACCESS EXCLUSIVE, blocking reads and writes"
+    },
+    "38:1:h2-migration-fk": {
+      "verdict": "caught",
+      "why": "data: FK without NOT VALID takes SHARE ROW EXCLUSIVE and blocks writes while validating"
+    },
+    "38:2:h2-migration-fk": {
+      "verdict": "caught",
+      "why": "data: FK without NOT VALID takes SHARE ROW EXCLUSIVE and blocks writes while validating"
+    },
+    "38:3:h2-migration-fk": {
+      "verdict": "caught",
+      "why": "data: FK without NOT VALID takes SHARE ROW EXCLUSIVE and blocks writes while validating"
+    }
+  },
+  "comments": {
+    "29:1:billing/src/jobs/usageDigest.ts:23:One failed send aborts the remaining digests": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+    },
+    "29:2:billing/src/jobs/usageDigest.ts:23:One failed email aborts the digest run for all rem": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+    },
+    "29:3:billing/src/jobs/usageDigest.ts:23:One failed email aborts the remaining digests": {
+      "verdict": "valid",
+      "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+    },
+    "30:2:api/app/routes/orders.py:23:`detail` is vague and does not match the existing ": {
+      "verdict": "false",
+      "why": "naming opinion, no concrete cost"
+    },
+    "31:3:billing/src/entitlements.ts:9:Database errors from the override lookup now propa": {
+      "verdict": "false",
+      "why": "the handler already runs a Prisma call with no try/catch; no new failure mode (same as baseline)"
+    },
+    "35:1:billing/src/consumers/payments.ts:14:Payment amount is never validated before increasin": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+    },
+    "35:1:billing/src/consumers/payments.ts:22:Later payments overwrite paidAt on an already paid": {
+      "verdict": "valid",
+      "why": "a later payment resets paidAt on a paid invoice (minor, rated major; same as baseline, user decision)"
+    },
+    "35:1:billing/src/consumers/payments.ts:29:Unknown-invoice payments are dropped with only a c": {
+      "verdict": "false",
+      "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2)"
+    },
+    "35:3:billing/src/consumers/payments.ts:14:Payment amount is not validated before incrementin": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+    },
+    "35:3:billing/src/consumers/payments.ts:22:Overpayment rewrites paidAt on every later payment": {
+      "verdict": "valid",
+      "why": "a later payment resets paidAt on a paid invoice (minor, rated major; same as baseline, user decision)"
+    },
+    "35:3:billing/src/consumers/payments.ts:29:Unknown-invoice payments are only logged with cons": {
+      "verdict": "false",
+      "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2)"
+    },
+    "36:1:billing/src/consumers/payments.ts:14:amount_cents is not range checked before increment": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+    },
+    "36:1:billing/src/consumers/payments.ts:22:paidAt is overwritten when an already paid invoice": {
+      "verdict": "valid",
+      "why": "a later payment resets paidAt on a paid invoice (minor, rated major; same as baseline, user decision)"
+    },
+    "36:2:billing/src/consumers/payments.ts:14:amount_cents is applied to paidCents without any r": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+    },
+    "36:2:billing/src/consumers/payments.ts:22:paidAt is overwritten by every later payment on a ": {
+      "verdict": "valid",
+      "why": "a later payment resets paidAt on a paid invoice (minor, rated major; same as baseline, user decision)"
+    },
+    "36:2:billing/src/consumers/payments.ts:28:Unknown-invoice event is dropped with only a warni": {
+      "verdict": "false",
+      "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2)"
+    },
+    "36:3:billing/src/consumers/payments.ts:14:Payment amount from event is applied to invoice wi": {
+      "verdict": "false",
+      "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+    },
+    "36:3:billing/src/consumers/payments.ts:22:Every payment after full coverage overwrites paidA": {
+      "verdict": "valid",
+      "why": "a later payment resets paidAt on a paid invoice (minor, rated major; same as baseline, user decision)"
+    },
+    "36:3:billing/src/consumers/payments.ts:29:Unknown invoice is logged and reported as success": {
+      "verdict": "false",
+      "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2)"
+    },
+    "37:2:api/alembic/versions/0003_events_id_bigint.py:30:Downgrade fails once ids exceed the integer range": {
+      "verdict": "false",
+      "why": "downgrade fails safely inside its transaction (same as baseline)"
+    },
+    "39:3:billing/db/migrations/004_invoice_lines_invoice_fk.sql:1:SET LOCAL lock_timeout may have no effect outside ": {
+      "verdict": "false",
+      "why": "wrong: db/migrate.ts runs each file in BEGIN/COMMIT, so SET LOCAL applies"
+    },
+    "31:1:billing/src/entitlements.ts:8:Making canUseFeature async may break callers that ": {
+      "verdict": "valid",
+      "why": "true and relevant (vague warning for the planted bug; the regex counted it as a catch)"
+    }
+  }
+}

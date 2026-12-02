@@ -271,3 +271,56 @@ and it states them in general form (relation loaded up front, concurrent index, 
 separate validation). Before writing it, Claude had also seen a few lines of holdout 2 verdicts
 and results while adding the `paidAt` note, including the name of one holdout 2 migration file.
 So a holdout 2 result for Fix 1, the clean twins above all, is not a fully blind measurement.
+
+## Holdout set 2 after Fix 1 (config E, 2026-12-02)
+
+Config E is the baseline config plus the `data` agent. Run at commit `5293242` (engine, prompts
+and router as of `3c1775c`), with a clean working tree. LangSmith experiment `hard2-E-7b0acfbd`,
+runs in `evals/results/hard2-E.jsonl`, verdicts in `evals/hard/manual2-E.json`. Same cases, rules
+and models as the baseline; 3 runs per PR, all 36 with status success. Nothing was posted, and
+the prompt, router, agents and judge were not changed after seeing results. Read this with the
+blindness note above.
+
+| Bug type (instances) | Baseline caught / vague | Fix 1 caught / vague |
+|---|---|---|
+| N+1 (6) | 1 / 0 | 2 / 0 |
+| Risky migration (6) | 0 / 0 | 6 / 0 |
+| Broken caller (6) | 0 / 1 | 0 / 1 |
+| Field mismatch (6) | 0 / 1 | 0 / 0 |
+| **All (24)** | **1 / 2** | **8 / 1** |
+
+| Comments | Baseline | Fix 1 |
+|---|---|---|
+| False alarms on clean twins | 9 | 7 |
+| Valid on clean twins | 2 | 3 |
+| False on buggy PRs | 14 | 6 |
+| Valid on buggy PRs, not a catch | 7 | 6 |
+| Cost per review | $0.0022 | $0.0024 |
+| Time per review | 10.7 s | 13.7 s |
+
+- **All 8 catches came from the data agent.** It raised nothing else: no finding of its own on any
+  clean twin or on the cross file PRs.
+- **N+1 misses:** #28 was never routed to the data agent in any run. The query is unchanged and
+  outside the hunks, so the diff has none of the router's patterns. On #29 rep 2 the data agent
+  found the per account queries and the judge rejected the finding, which drops it silently.
+- **Plan targets:** performance and migration caught 8 of 12 (target 6, met). "No new false alarm
+  on the 2 clean twins" of this lane (#30, #39) is not met as written: they went from 0 to 2, one
+  naming comment from quality on #30 and one wrong `SET LOCAL lock_timeout` comment from
+  correctness on #39 (`db/migrate.ts` runs each file in a transaction). Neither is from the data
+  agent, whose prompt cannot affect those two agents.
+- **Not caused by the data agent:** the drops in false comments (twins 9 to 7, buggy PRs 14 to 6)
+  and the lost vague warning on #34 come from agents and a judge that did not change. Treat them
+  as run to run variation.
+- **Time:** about 3 s more per review, above the plan's 0 to 2 s.
+- **Judgment calls**, scored as the baseline scored the same kind of comment:
+  1. #35 and #36, "unknown invoice is only logged" (4 comments): false, as for the one baseline
+     comment of this kind. If valid, twin alarms are 5 and false comments on buggy PRs 4 (the
+     baseline's 9 would be 8).
+  2. #36 `paidAt` (3 comments): valid, as decided earlier. If false, twin alarms are 10 against
+     the baseline's 11.
+  3. #31 rep 1: vague, not caught. It says unawaited callers would always pass the gate but never
+     names `overage.ts` or unbilled overage. If caught, the total is 9 and 0 vague.
+- **Scoring note:** `evals.hard score` does not list a comment that the regex counted as a catch,
+  even where the manual verdict demoted it. The comment counts above are from the verdict files.
+- **Not yet run:** the regression check on the Stage 9 holdout (#6 to #15).
+- **Budget:** $0.0867 for 36 reviews (estimate $0.160). Eval spend is now $1.158 of $2.00.

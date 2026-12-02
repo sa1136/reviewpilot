@@ -106,3 +106,10 @@ def test_each_config_has_its_own_results_file():
     assert results_name("hard", "E") == "hard-E"
     assert "data" not in settings_for("A").reviewers()
     assert "data" in settings_for("E").reviewers()
+
+
+def test_each_config_has_its_own_manual_verdicts():
+    from evals.hard import manual_path
+
+    assert manual_path("holdout2").name == "manual2.json"
+    assert manual_path("holdout2", "E").name == "manual2-E.json"

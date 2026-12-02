@@ -6,7 +6,8 @@ risky migrations. Measure only: never tune prompts on these PRs (#16 to #27).
     uv run python -m evals.hard run [--reps 3]       # default config (experiment A), never posts
     uv run python -m evals.hard score                # strict scores from the saved runs
 
-`--config E` (4 agents, with the data agent) writes to its own results file, e.g. hard2-E.jsonl.
+`--config E` (4 agents, with the data agent) writes to its own results file, e.g. hard2-E.jsonl,
+with verdicts in manual2-E.json.
 
 Every command takes `--set holdout2` for hard holdout set 2 (PRs #28 to #39, `holdout2.json`,
 frozen before any fix): dataset "reviewpilot-hard2", runs in evals/results/hard2-A.jsonl,
@@ -256,15 +257,21 @@ def load_runs(name: str = "hard", config: str = "A") -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def load_manual(name: str = "hard") -> dict:
+def manual_path(name: str, config: str = "A") -> Path:
+    """Verdicts are per config: comment ids repeat across runs of the same PRs."""
     path = HERE / SETS[name][1]
+    return path if config == "A" else path.with_stem(f"{path.stem}-{config}")
+
+
+def load_manual(name: str = "hard", config: str = "A") -> dict:
+    path = manual_path(name, config)
     return json.loads(path.read_text()) if path.exists() else {"bugs": {}, "comments": {}}
 
 
 def score(name: str = "hard", config: str = "A") -> int:
     """Print every bug result and every comment to mark, regex verdict next to the manual one."""
     cases = {c["pr"]: c for c in load_cases(name)["cases"]}
-    manual = load_manual(name)
+    manual = load_manual(name, config)
     for r in sorted(load_runs(name, config), key=lambda r: (r["pr"], r["rep"])):
         pr, rep = r["pr"], r["rep"]
         if not r.get("outputs"):
