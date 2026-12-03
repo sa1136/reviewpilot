@@ -122,6 +122,11 @@ class Settings:
 
     skip_globs: tuple[str, ...] = field(default=DEFAULT_SKIP_GLOBS)
 
+    # Context step (fix 2): references from outside the diff for the agents and the judge. Off
+    # until measured. max_reference_chars caps each block (12k chars is about 3 to 4k tokens).
+    context: bool = False
+    max_reference_chars: int = 12000
+
     # Where review state is saved between the review and approval steps.
     checkpointer: str = "sqlite"  # sqlite | postgres
     checkpoint_db: str = ".reviewpilot/checkpoints.db"
@@ -175,6 +180,8 @@ class Settings:
             max_files=_int("REVIEWPILOT_MAX_FILES", 40),
             max_patch_chars=_int("REVIEWPILOT_MAX_PATCH_CHARS", 12000),
             max_comments=_int("REVIEWPILOT_MAX_COMMENTS", 20),
+            # never in demo mode: it has no repository to download
+            context=not demo and os.getenv("REVIEWPILOT_CONTEXT", "").lower() in ("1", "true"),
             agent_model=os.getenv("REVIEWPILOT_AGENT_MODEL", "claude-haiku-5-5"),
             judge_model=os.getenv("REVIEWPILOT_JUDGE_MODEL", "claude-haiku-5-5"),
             model_overrides={

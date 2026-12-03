@@ -8,6 +8,7 @@ from reviewpilot.models import Finding
 
 PER_PAGE = 100
 SUMMARY_MARKER = "<!-- reviewpilot:summary -->"
+MAX_TARBALL_BYTES = 50_000_000
 
 
 def sha_marker(head_sha: str) -> str:
@@ -104,6 +105,18 @@ class GitHubClient:
     def list_files(self, repo: str, number: int) -> list[dict]:
         """All changed files of a PR."""
         return self._paginate(f"/repos/{repo}/pulls/{number}/files")
+
+    def get_tarball(self, repo: str, sha: str) -> bytes:
+        """The whole repository at one commit, as .tar.gz. GitHub redirects to its download
+        host (httpx drops the token on the way to another host)."""
+        data = bytearray()
+        with self._http.stream("GET", f"/repos/{repo}/tarball/{sha}", follow_redirects=True) as r:
+            r.raise_for_status()
+            for chunk in r.iter_bytes():
+                data += chunk
+                if len(data) > MAX_TARBALL_BYTES:
+                    raise ValueError(f"tarball over {MAX_TARBALL_BYTES} bytes")
+        return bytes(data)
 
     def post_review(
         self,

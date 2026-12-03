@@ -15,6 +15,7 @@ class ReviewState(TypedDict):
     pr_body: str
     files: list[FileDiff]
     skipped: list[SkippedFile]
+    references: dict[str, str]  # context step: "callers", "data", "judge" blocks
 
     # Appended to by parallel nodes, so they need a reducer.
     findings: Annotated[list[Finding], operator.add]  # every agent finding, all rounds
@@ -65,6 +66,7 @@ def initial_state(
         pr_body="",
         files=[],
         skipped=[],
+        references={},
         findings=[],
         accepted=[],
         judged=[],

@@ -47,7 +47,7 @@ Done:
 
 Not done:
 
-* Fix 2 (references from outside the diff): not started.
+* Fix 2 (references from outside the diff): built, off by default (config F). Not measured.
 * Public demo: the push redeployed the web app on Vercel. The Render API has auto deploy off in
   `render.yaml`, so it is likely still the old one (not checked live).
 * Public demo live tests from the section above: still pending.
@@ -61,7 +61,7 @@ Money: $1.183 of the $2.00 eval cap spent. Nothing paid runs without a shown est
 **Next step:** in the Render dashboard, deploy `reviewpilot-demo-api` from `main` by hand, then
 press Try the demo and check that the data card shows as skipped. Until then the new web app talks
 to the old API and, from reading the code, the data card can sit at "Waiting to start". After
-that, decide whether to build Fix 2 (`docs/FIX_PLAN.md`).
+that, decide whether to run holdout 2 with config F (Fix 2).
 
 ## Decisions log (do not undo without asking)
 

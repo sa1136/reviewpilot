@@ -33,7 +33,7 @@ USAGE_KEYS = (
 
 
 class ReadOnlyGitHub:
-    """Only the two read calls a review needs, cached per PR so repetitions fetch once.
+    """Only the read calls a review needs, cached per PR so repetitions fetch once.
     There is no post_review, so a bug elsewhere cannot write to GitHub during an eval."""
 
     def __init__(self, client):
@@ -53,6 +53,9 @@ class ReadOnlyGitHub:
 
     def list_files(self, repo: str, number: int):
         return self._cached("list_files", repo, number)
+
+    def get_tarball(self, repo: str, sha: str):
+        return self._cached("get_tarball", repo, sha)
 
 
 def finding_dict(f: Finding) -> dict:
@@ -101,6 +104,8 @@ def make_target(settings: Settings, model_factory: ModelFactory | None = None, g
         totals = run_totals(state.get("usage", []))
         return {
             "route": state.get("route", []),
+            # kept to check later whether retrieval had the broken code
+            "references": state.get("references", {}),
             "route_reasons": state.get("route_reasons", {}),
             "enabled": settings.reviewers(),
             "inline": [finding_dict(f) for f in state.get("inline", [])],

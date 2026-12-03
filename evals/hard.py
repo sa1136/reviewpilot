@@ -7,7 +7,8 @@ risky migrations. Measure only: never tune prompts on these PRs (#16 to #27).
     uv run python -m evals.hard score                # strict scores from the saved runs
 
 `--config E` (4 agents, with the data agent) writes to its own results file, e.g. hard2-E.jsonl,
-with verdicts in manual2-E.json.
+with verdicts in manual2-E.json. `--config F` adds the context step (hard2-F.jsonl); each saved
+run keeps its references blocks, to check later whether retrieval had the broken code.
 
 Every command takes `--set holdout2` for hard holdout set 2 (PRs #28 to #39, `holdout2.json`,
 frozen before any fix): dataset "reviewpilot-hard2", runs in evals/results/hard2-A.jsonl,

@@ -1,5 +1,5 @@
 """StateGraph wiring:
-fetch_pr -> router -> (agents in parallel) -> validate -> judge -> retry, or
+fetch_pr -> (context, if on) -> router -> (agents in parallel) -> validate -> judge -> retry, or
 approval (interrupt, human decides) -> post_review."""
 
 import re
@@ -13,6 +13,7 @@ from reviewpilot.agents import make_agent_node
 from reviewpilot.approval import make_approval_node
 from reviewpilot.checkpoint import serializer
 from reviewpilot.config import MAX_LOOPS_CAP, Settings
+from reviewpilot.context import build_references, read_tarball
 from reviewpilot.diff import build_file_diffs
 from reviewpilot.events import emit
 from reviewpilot.github import GitHubClient
@@ -70,9 +71,10 @@ def build_graph(
     dry_run: bool = True,
     checkpointer=None,
 ):
-    """`github` is anything with get_pull_request and list_files, plus post_review when
-    dry_run is False (a GitHubClient by default). dry_run=True never writes to GitHub: the
-    post step prints instead. `checkpointer` defaults to an in memory saver."""
+    """`github` is anything with get_pull_request and list_files, plus get_tarball when
+    settings.context is on and post_review when dry_run is False (a GitHubClient by default).
+    dry_run=True never writes to GitHub: the post step prints instead. `checkpointer` defaults
+    to an in memory saver."""
     model_factory = model_factory or real_model_factory(settings)
     github = github or GitHubClient(settings.github_token, settings.github_api_url)
     enabled = settings.reviewers()
@@ -93,6 +95,19 @@ def build_graph(
             "skipped": skipped,
             "round": 1,
         }
+
+    def context(state: ReviewState) -> dict:
+        """References from outside the diff. Fails soft: the review goes on without them."""
+        if not state["files"]:
+            return {}
+        try:
+            data = github.get_tarball(state["repo"], state["head_sha"])
+            tree = read_tarball(data, settings.skip_globs)
+            blocks = build_references(state["files"], tree, settings.max_reference_chars)
+        except Exception as exc:
+            error = f"no references from outside the diff: {type(exc).__name__}: {exc}"
+            return {"errors": [{"node": "context", "round": 1, "error": error}]}
+        return {"references": blocks}
 
     def router(state: ReviewState) -> dict:
         diffs = {f.path: f.numbered_patch for f in state["files"]}
@@ -176,7 +191,12 @@ def build_graph(
     graph.add_node("post_review", post_review)
 
     graph.add_edge(START, "fetch_pr")
-    graph.add_edge("fetch_pr", "router")
+    if settings.context:
+        graph.add_node("context", context)
+        graph.add_edge("fetch_pr", "context")
+        graph.add_edge("context", "router")
+    else:
+        graph.add_edge("fetch_pr", "router")
     graph.add_conditional_edges("router", fan_out, [*enabled, "approval"])
     graph.add_edge("validate", "judge")
     graph.add_conditional_edges("judge", make_router(settings), [*enabled, "approval"])

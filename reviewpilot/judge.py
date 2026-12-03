@@ -5,7 +5,12 @@ import time
 from langchain_core.messages import HumanMessage
 from langgraph.types import Send
 
-from reviewpilot.agents import cached_system, call_meta, untrusted_pr_block
+from reviewpilot.agents import (
+    cached_system,
+    call_meta,
+    references_parts,
+    untrusted_pr_block,
+)
 from reviewpilot.config import MAX_LOOPS_CAP, Settings
 from reviewpilot.events import emit
 from reviewpilot.llm import call_model
@@ -25,15 +30,20 @@ def format_findings(candidates: list[Finding]) -> str:
 
 
 def build_judge_messages(state: dict, candidates: list[Finding]) -> list:
+    references = references_parts(state, "judge")
+    system = load_prompt("judge")
+    if references:
+        system = f"{system}\n\n{load_prompt('judge_references')}"
     text = "\n\n".join(
         [
             untrusted_pr_block(state),
+            *references,
             f"Agents that ran this round: {', '.join(state['route'])}",
             "<findings>\n" + format_findings(candidates) + "\n</findings>",
             "Decide every finding id above.",
         ]
     )
-    return [cached_system(load_prompt("judge")), HumanMessage(text)]
+    return [cached_system(system), HumanMessage(text)]
 
 
 def _one_level_lower(severity: str) -> str:

@@ -104,8 +104,10 @@ def routing(outputs: dict, reference_outputs: dict) -> dict:
 
 
 def valid_trajectory(nodes: list[str], route: list[str], max_rounds: int) -> tuple[bool, str]:
-    """fetch_pr, router, then rounds of (agents, validate, judge), then approval, post_review.
-    Round 1 runs the whole route; a retry round runs a subset of it."""
+    """fetch_pr, (context,) router, then rounds of (agents, validate, judge), then approval,
+    post_review. Round 1 runs the whole route; a retry round runs a subset of it."""
+    if nodes[1:2] == ["context"]:  # only when the context step is on
+        nodes = [nodes[0], *nodes[2:]]
     if nodes[:2] != ["fetch_pr", "router"]:
         return False, "does not start with fetch_pr, router"
     if nodes[-2:] != ["approval", "post_review"]:

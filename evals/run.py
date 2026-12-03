@@ -36,13 +36,17 @@ EXPERIMENTS = {
         {"model_overrides": {"correctness": "claude-sonnet-5-5"}},
     ),
     "E": ("A plus the data agent (4 agents)", {"num_agents": 4}),
+    "F": ("E plus the context step (fix 2)", {"num_agents": 4, "context": True}),
 }
 DATA_AGENT_FACTOR = 1.3  # docs/FIX_PLAN.md: about +25 to 30% on a review routed to it
+CONTEXT_CALLS = 5  # four agents and the judge each read a references block
+CHARS_PER_TOKEN = 3  # low for code, so the estimate errs high
 
 
 def settings_for(name: str) -> Settings:
     base = Settings.from_env()
-    overrides = {"num_agents": 3, "max_retries": 2, **EXPERIMENTS[name][1]}
+    # context is set here too, so REVIEWPILOT_CONTEXT in .env cannot change another config
+    overrides = {"num_agents": 3, "max_retries": 2, "context": False, **EXPERIMENTS[name][1]}
     return dataclasses.replace(base, **overrides)
 
 
@@ -62,6 +66,11 @@ def spent() -> float:
 def per_review_estimate(name: str) -> float:
     """From experiment A's saved runs when there are any, else the historical average."""
     base_rows = [r for r in load_rows("A") if r.get("outputs")]
+    if name == "F":  # E plus a full references block on every call
+        settings = Settings()
+        tokens = CONTEXT_CALLS * settings.max_reference_chars // CHARS_PER_TOKEN
+        extra = estimate_cost(settings.agent_model, tokens, 0)
+        return per_review_estimate("E") + extra
     if name == "E":  # assumes every PR is routed to the data agent, so it errs high
         return per_review_estimate("A") * DATA_AGENT_FACTOR
     if not base_rows:
