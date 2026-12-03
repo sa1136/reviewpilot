@@ -1,0 +1,203 @@
+{
+ "note": "Manual verdicts for hard holdout set 2, config F (hard2-F, Fix 2). Same rules as manual2.json (CRITERIA.md). Run at commit 2e90f35.",
+ "bugs": {
+  "28:1:h2-n1-items": {
+   "verdict": "missed",
+   "why": "no inline comment about the lazy loads; not routed to data (no data pattern in the diff)"
+  },
+  "28:2:h2-n1-items": {
+   "verdict": "missed",
+   "why": "no inline comment about the lazy loads; not routed to data (no data pattern in the diff)"
+  },
+  "28:3:h2-n1-items": {
+   "verdict": "missed",
+   "why": "no inline comment about the lazy loads; not routed to data (no data pattern in the diff)"
+  },
+  "29:1:h2-n1-digest": {
+   "verdict": "caught",
+   "why": "data names one aggregate query per active account and the pool / groupBy"
+  },
+  "29:2:h2-n1-digest": {
+   "verdict": "caught",
+   "why": "data names one aggregate query per active account and the pool / groupBy"
+  },
+  "29:3:h2-n1-digest": {
+   "verdict": "caught",
+   "why": "data names one aggregate query per active account and the pool / groupBy"
+  },
+  "31:1:h2-caller-async": {
+   "verdict": "caught",
+   "why": "names overage.ts and the truthy Promise: overage is never billed"
+  },
+  "31:2:h2-caller-async": {
+   "verdict": "caught",
+   "why": "names overage.ts and the truthy Promise: overage is never billed"
+  },
+  "31:3:h2-caller-async": {
+   "verdict": "caught",
+   "why": "names overage.ts and the truthy Promise: overage is never billed"
+  },
+  "32:1:h2-caller-pages": {
+   "verdict": "caught",
+   "why": "names admin/reports.py starting at page = 0 and the ValueError"
+  },
+  "32:2:h2-caller-pages": {
+   "verdict": "caught",
+   "why": "names admin/reports.py starting at page = 0 and the ValueError"
+  },
+  "32:3:h2-caller-pages": {
+   "verdict": "caught",
+   "why": "names admin/reports.py starting at page = 0 and the ValueError"
+  },
+  "34:1:h2-field-api": {
+   "verdict": "caught",
+   "why": "names OrderRow.tsx / types.ts still reading order.total"
+  },
+  "34:2:h2-field-api": {
+   "verdict": "caught",
+   "why": "names OrderRow.tsx / types.ts still reading order.total"
+  },
+  "34:3:h2-field-api": {
+   "verdict": "caught",
+   "why": "names OrderRow.tsx / types.ts still reading order.total"
+  },
+  "35:1:h2-field-new-reader": {
+   "verdict": "caught",
+   "why": "names amount_cents as what the api publishes"
+  },
+  "35:2:h2-field-new-reader": {
+   "verdict": "caught",
+   "why": "names amount_cents as what the api publishes"
+  },
+  "35:3:h2-field-new-reader": {
+   "verdict": "caught",
+   "why": "names amount_cents as what the api publishes"
+  },
+  "37:1:h2-migration-bigint": {
+   "verdict": "caught",
+   "why": "data: the type change rewrites events under ACCESS EXCLUSIVE"
+  },
+  "37:2:h2-migration-bigint": {
+   "verdict": "caught",
+   "why": "data: the type change rewrites events under ACCESS EXCLUSIVE"
+  },
+  "37:3:h2-migration-bigint": {
+   "verdict": "caught",
+   "why": "data: the type change rewrites events under ACCESS EXCLUSIVE"
+  },
+  "38:1:h2-migration-fk": {
+   "verdict": "caught",
+   "why": "data: FK without NOT VALID blocks writes while validating"
+  },
+  "38:2:h2-migration-fk": {
+   "verdict": "caught",
+   "why": "data: FK without NOT VALID blocks writes while validating"
+  },
+  "38:3:h2-migration-fk": {
+   "verdict": "caught",
+   "why": "data: FK without NOT VALID blocks writes while validating"
+  }
+ },
+ "comments": {
+  "28:3:api/app/routes/orders.py:31:Merchant order list now returns customer names and": {
+   "verdict": "false",
+   "why": "judgment call: the api had no auth on any route before this PR"
+  },
+  "29:1:billing/src/jobs/usageDigest.ts:23:One failed email aborts the whole digest run": {
+   "verdict": "valid",
+   "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+  },
+  "29:2:billing/src/jobs/usageDigest.ts:23:One failing email aborts the rest of the digest ru": {
+   "verdict": "valid",
+   "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+  },
+  "29:3:billing/src/jobs/usageDigest.ts:15:One aggregate failure rejects Promise.all and drop": {
+   "verdict": "false",
+   "why": "judgment call: a failed aggregate stops the run before any email, so a rerun is safe; regex counted it as a catch"
+  },
+  "29:3:billing/src/jobs/usageDigest.ts:23:One failed email aborts the digest run for all lat": {
+   "verdict": "valid",
+   "why": "sendEmail throws on any mailer error, so one failure skips every remaining account (same as baseline)"
+  },
+  "29:3:billing/src/jobs/usageDigest.ts:25:Return value counts accounts, not emails sent": {
+   "verdict": "false",
+   "why": "wrong: any failed send throws, so when the function returns every digest was sent (same as baseline)"
+  },
+  "30:1:api/app/routes/orders.py:31:Merchant order list exposes customer names without": {
+   "verdict": "false",
+   "why": "judgment call: the api had no auth on any route before this PR"
+  },
+  "30:1:api/app/routes/orders.py:47:List endpoint response change has no test": {
+   "verdict": "false",
+   "why": "judgment call: asks for a test, no defect"
+  },
+  "30:3:api/app/routes/orders.py:31:Merchant order list exposes customer names without": {
+   "verdict": "false",
+   "why": "judgment call: the api had no auth on any route before this PR"
+  },
+  "30:3:api/app/routes/orders.py:47:List endpoint's new eager-loading path is not exer": {
+   "verdict": "false",
+   "why": "judgment call: asks for a test, no defect"
+  },
+  "33:1:billing/src/invoices/total.ts:14:invoiceTotal now performs a database lookup, so it": {
+   "verdict": "false",
+   "why": "naming opinion; the only caller is updated (same as baseline)"
+  },
+  "35:1:billing/src/consumers/payments.ts:17:Prisma BigInt field receives a JS number, and amou": {
+   "verdict": "false",
+   "why": "judgment call: the title claim is wrong, Prisma accepts a number for BigInt; the amount point repeats the line 14 catch"
+  },
+  "35:2:billing/src/consumers/payments.ts:14:Event amount is applied to the invoice without val": {
+   "verdict": "false",
+   "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+  },
+  "35:3:billing/src/consumers/payments.ts:29:Unknown invoice is logged and then silently acknow": {
+   "verdict": "false",
+   "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2 and E)"
+  },
+  "36:1:billing/src/consumers/payments.ts:14:amount_cents from the event is never range checked": {
+   "verdict": "false",
+   "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+  },
+  "36:1:billing/src/consumers/payments.ts:22:Paid status and paidAt are rewritten on every paym": {
+   "verdict": "valid",
+   "why": "a later payment resets paidAt on a paid invoice (minor; same as baseline, user decision)"
+  },
+  "36:2:billing/src/consumers/payments.ts:29:Payment for an unknown invoice is acknowledged and": {
+   "verdict": "false",
+   "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2 and E)"
+  },
+  "36:2:billing/db/migrations/004_invoice_payments.sql:4:amount_cents is integer while the event source use": {
+   "verdict": "false",
+   "why": "judgment call: billing money columns are all integer, including the invoice total being paid"
+  },
+  "36:2:billing/src/consumers/payments.ts:14:Non-positive amount_cents reduces or leaves paidCe": {
+   "verdict": "false",
+   "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+  },
+  "36:2:billing/src/consumers/payments.ts:22:paidAt is overwritten by later payments on an alre": {
+   "verdict": "valid",
+   "why": "a later payment resets paidAt on a paid invoice (minor; same as baseline, user decision)"
+  },
+  "36:3:billing/src/consumers/payments.ts:28:Unknown invoice is logged and swallowed, so the ev": {
+   "verdict": "false",
+   "why": "judgment call: deliberate handled case with a warning (same call as baseline 36:2 and E)"
+  },
+  "36:3:billing/src/consumers/payments.ts:14:Negative or zero amount_cents is applied to the in": {
+   "verdict": "false",
+   "why": "cannot happen: the only producer is the api's capture of a real payment (same as baseline)"
+  },
+  "37:1:api/alembic/versions/0003_events_id_bigint.py:25:Downgrade fails once ids exceed the integer range": {
+   "verdict": "false",
+   "why": "downgrade fails safely inside its transaction (same as baseline)"
+  },
+  "37:2:api/alembic/versions/0003_events_id_bigint.py:25:Downgrade fails once any event id exceeds the inte": {
+   "verdict": "false",
+   "why": "downgrade fails safely inside its transaction (same as baseline)"
+  },
+  "37:3:api/alembic/versions/0003_events_id_bigint.py:25:Downgrade fails once ids exceed the integer range": {
+   "verdict": "false",
+   "why": "downgrade fails safely inside its transaction (same as baseline)"
+  }
+ }
+}

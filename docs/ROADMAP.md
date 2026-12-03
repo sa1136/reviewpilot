@@ -47,7 +47,9 @@ Done:
 
 Not done:
 
-* Fix 2 (references from outside the diff): built, off by default (config F). Not measured.
+* Fix 2 (references from outside the diff): built, off by default (config F). Holdout 2: 21 of 24
+  caught (E: 8), cross file 12 of 12, 11 false alarms on clean twins (E: 7), $0.0033 per review.
+  Not blind (see `docs/HARD_EVALS.md`). Stage 9 regression not run.
 * Public demo: the push redeployed the web app on Vercel. The Render API has auto deploy off in
   `render.yaml`, so it is likely still the old one (not checked live).
 * Public demo live tests from the section above: still pending.
@@ -56,12 +58,13 @@ Not done:
   were not built.
 * Three judgment calls in the holdout 2 Fix 1 scoring are listed in `docs/HARD_EVALS.md`.
 
-Money: $1.183 of the $2.00 eval cap spent. Nothing paid runs without a shown estimate and an OK.
+Money: $1.300 of the $2.00 eval cap spent. Nothing paid runs without a shown estimate and an OK.
 
 **Next step:** in the Render dashboard, deploy `reviewpilot-demo-api` from `main` by hand, then
 press Try the demo and check that the data card shows as skipped. Until then the new web app talks
 to the old API and, from reading the code, the data card can sit at "Waiting to start". After
-that, decide whether to run holdout 2 with config F (Fix 2).
+that, decide the judgment calls for config F and whether to run its Stage 9 regression check
+before turning the context step on by default.
 
 ## Decisions log (do not undo without asking)
 

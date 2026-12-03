@@ -343,3 +343,69 @@ No PR was routed to the data agent, so this checks that Fix 1 leaves reviews wit
 alone (routing 10 of 10). It says nothing about the data agent's noise on ordinary PRs. The extra
 time cannot come from the data agent, which never ran; its cause was not investigated. Eval spend
 is now $1.183 of $2.00.
+
+## Holdout set 2 after Fix 2 (config F, 2026-12-03)
+
+Config F is config E plus the context step. Run at commit `2e90f35` with a clean working tree.
+LangSmith experiment `hard2-F-ad740bcb`, runs in `evals/results/hard2-F.jsonl` (each keeps its
+references blocks), verdicts in `evals/hard/manual2-F.json`. Same cases, rules and models; 3 runs
+per PR, all 36 with status success. Nothing was posted, and the prompts, router, agents, judge and
+context step were not changed after seeing results.
+
+Before the paid run, only the context step was run on hard set 1 #19: its 1,660 character block
+held the broken line in `shop/orders/cart.py`.
+
+**Not blind.** The context step follows the name rules in `docs/FIX_PLAN.md`, and that plan was
+written knowing the holdout 2 cases (it names two of the clean twins). The four kinds of name it
+looks for match the four cross file shapes. Claude did not open the holdout 2 keys, verdicts or
+detailed results while building it, but read the plan and the roadmap's summary numbers. Treat the
+cross file result as an upper bound until it is repeated on new cases.
+
+| Bug type (instances) | Baseline caught / vague | E caught / vague | F caught / vague |
+|---|---|---|---|
+| N+1 (6) | 1 / 0 | 2 / 0 | 3 / 0 |
+| Risky migration (6) | 0 / 0 | 6 / 0 | 6 / 0 |
+| Broken caller (6) | 0 / 1 | 0 / 1 | 6 / 0 |
+| Field mismatch (6) | 0 / 1 | 0 / 0 | 6 / 0 |
+| **All (24)** | **1 / 2** | **8 / 1** | **21 / 0** |
+
+| Comments | Baseline | E | F |
+|---|---|---|---|
+| False alarms on clean twins | 9 | 7 | 11 |
+| of those, on the cross file twins (#33, #36) | 9 | 5 | 7 |
+| Valid on clean twins | 2 | 3 | 2 |
+| False on buggy PRs | 14 | 6 | 9 |
+| Valid on buggy PRs, not a catch | 7 | 6 | 3 |
+| Cost per review | $0.0022 | $0.0024 | $0.0033 |
+| Time per review | 10.7 s | 13.7 s | 13.2 s |
+
+False comments per PR: #28 1, #29 2, #30 4, #33 1, #35 3, #36 6, #37 3. #31, #32, #34, #38 and #39
+had none outside the catches (test files count neither way).
+
+- **Retrieval:** all 12 cross file runs had the broken code in the references the agents and judge
+  got: the `overage.ts` call (#31), `admin/reports.py` starting at page 0 (#32), `OrderRow.tsx` and
+  `types.ts` reading `total` (#34), and `amount_cents` in `events.py` (#35). On #32 the web
+  client's `page=0` was never retrieved; the catch rests on the admin report.
+- **Plan targets:** cross file caught 12 of 12 (target 6) and retrieval 12 of 12 (target 10), met.
+  Cost at most $0.006 per review, met. New false alarms on the 2 cross file twins: 7 against the
+  baseline's 9, so within the target as written, but 2 more than config E.
+- **N+1:** #28 is still never routed to the data agent. #29 is 3 of 3 (E: 2 of 3).
+- **Clean twins got noisier than in E** (7 to 11), mostly #30 (1 to 4: auth and missing test
+  comments). With 3 runs per PR the cause is not established.
+- **References size** (characters, cap 12,000): 648 to 5,185 per agent block, at most 6,411 for the
+  judge. About 20k input tokens per review against 15k for E.
+- **Judgment calls** (each as scored here, with what changes if decided the other way):
+  1. #30 (2) and #28 (1) "no authentication or ownership check": false, the api had none before.
+     If valid: twin alarms 9, false on buggy PRs 8.
+  2. #30 "list endpoint has no test" (2): false. If valid: twin alarms 9.
+  3. "Unknown invoice is only logged" (#36: 2, #35: 1): false, as before. If valid: twin alarms 9,
+     false on buggy PRs 8.
+  4. #36 `paidAt` (2): valid, as decided earlier. If false: twin alarms 13.
+  5. #36 `amount_cents` column is 32 bit (1): false, all billing money columns are, including the
+     invoice total being paid. If valid: twin alarms 10.
+  6. Two extra comments the regex counted as catches, scored false: #35 rep 1 (Prisma BigInt
+     claim) and #29 rep 3 (one failed aggregate stops the run). If valid: false on buggy PRs 7.
+  7. #29 rep 2 line 13 (correctness: unbounded concurrent aggregates can exhaust the pool) counted
+     as a second catch, not a comment. It changes no total.
+- **Not run:** the Stage 9 regression check for config F.
+- **Budget:** $0.117 for 36 reviews (estimate $0.253). Eval spend is now $1.300 of $2.00.
