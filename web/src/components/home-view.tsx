@@ -191,6 +191,13 @@ export function HomeView() {
           )}
         </Card>
       </section>
+
+      <footer className="border-t border-line pt-4 text-sm">
+        {/* A static page in public/, not an app route, so a plain link. */}
+        <a href="/flow.html" className="text-accent-text hover:underline">
+          How it works
+        </a>
+      </footer>
     </div>
   );
 }

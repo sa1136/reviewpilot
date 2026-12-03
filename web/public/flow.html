@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How ReviewPilot works</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0E0E14;--card:#17171F;--line:#2A2A36;--text:#F3F4F6;--mut:#9CA3AF;--acc:#7C6CF0;--org:#F59E0B;--grn:#34D399}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;min-height:100vh;padding:48px 20px 80px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font-size:34px;letter-spacing:-.8px;font-weight:800}
+.sub{color:var(--mut);margin-top:10px;font-size:17px;line-height:1.5}
+.bar{display:flex;gap:10px;margin:26px 0 8px;align-items:center}
+button.ctl{background:transparent;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+button.ctl:hover{color:var(--text);border-color:var(--acc)}
+.prog{margin-left:auto;color:var(--mut);font-size:14px}
+.flow{margin-top:10px}
+.step{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;cursor:pointer;transition:border-color .2s,transform .2s;position:relative}
+.step.show{display:block;animation:in .35s ease both}
+.step.current{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,108,240,.18)}
+.step.human{border-color:var(--org)}
+.step.human.current{box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+.top{display:flex;align-items:center;gap:14px}
+.num{width:34px;height:34px;border-radius:50%;background:#26263A;color:#C4BEFF;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.human .num{background:#3A2B0E;color:var(--org)}
+.title{font-size:20px;font-weight:700}
+.tag{margin-left:auto;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#26263A;color:#C4BEFF;white-space:nowrap}
+.human .tag{background:#3A2B0E;color:var(--org)}
+.desc{color:#C9CDD6;margin:12px 0 0 48px;font-size:16px;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0 48px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;color:#D1D5DB}
+.chip.off{opacity:.55}
+.hint{margin:14px 0 0 48px;font-size:13px;color:var(--acc);font-weight:600}
+.step:not(.current) .hint{display:none}
+.arrow{display:none;height:34px;margin-left:33px;border-left:2px dashed #3A3A4A;position:relative}
+.arrow.show{display:block;animation:in .35s ease both}
+.arrow::after{content:"";position:absolute;bottom:-1px;left:-7px;border:6px solid transparent;border-top:9px solid #3A3A4A}
+.loop{margin:12px 0 0 48px;font-size:14px;color:var(--grn)}
+.done{display:none;margin-top:26px;padding:18px 22px;border:1px solid var(--grn);border-radius:14px;color:#D1FAE5;font-size:16px;line-height:1.5}
+.done.show{display:block;animation:in .4s ease both}
+.done a{color:var(--grn)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How ReviewPilot works</h1>
+  <p class="sub">Click a step to see the next one. Agents do the first pass. You do the last.</p>
+  <div class="bar">
+    <button class="ctl" id="next">Next step</button>
+    <button class="ctl" id="all">Show all</button>
+    <button class="ctl" id="reset">Start over</button>
+    <span class="prog" id="prog"></span>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="done" id="done">That is the whole flow. Nothing reaches GitHub until you approve it. <a href="https://reviewpilot-pi-six.vercel.app/">Try the demo</a></div>
+</div>
+<script>
+const steps = [
+  {t:"Pull request", tag:"Start", d:"You paste a GitHub pull request link. That is the code change to review."},
+  {t:"Fetch the diff", tag:"Step 2", d:"ReviewPilot downloads the exact lines that changed and numbers them, so every comment can point at a real line."},
+  {t:"Repo search", tag:"Optional, off by default", d:"It searches the rest of the code for callers and renamed fields the diff does not show. This caught broken code in other files, but it adds cost and some false alarms.", chips:[["Callers",1],["Renamed fields",1],["Table definitions",1]]},
+  {t:"Router", tag:"Plain code", d:"A router decides which specialists are needed and writes down why. A docs only change skips the database agent, for example."},
+  {t:"Specialist reviewers", tag:"In parallel", d:"Several AI agents read the change at the same time, each with one job.", chips:[["Correctness",1],["Security",1],["Quality",1],["Database",1]]},
+  {t:"Validate against the real diff", tag:"Plain code", d:"Code checks every finding against the real diff. Comments on lines that did not change, repeats and out of lane findings are dropped."},
+  {t:"Judge", tag:"Retries capped in code", d:"A judge agent confirms, rejects or downgrades each finding. Weak ones go back for another try.", loop:"Retry loop: the judge can send findings back to the reviewers. The cap is enforced in code, not in a prompt."},
+  {t:"Your approval", tag:"Human in the loop", human:true, d:"The review pauses here and is saved. You approve, reject or edit each comment. You can close the tab and come back, and it picks up where it stopped."},
+  {t:"Post to GitHub", tag:"Last step", d:"Only the comments you approved are posted, as inline comments on the exact lines, with a short summary."}
+];
+const flow = document.getElementById("flow");
+const els = [];
+steps.forEach((s,i)=>{
+  if(i>0){const a=document.createElement("div");a.className="arrow";flow.appendChild(a);els.push({a});}
+  const c=document.createElement("div");
+  c.className="step"+(s.human?" human":"");
+  let h=`<div class="top"><div class="num">${i+1}</div><div class="title">${s.t}</div><div class="tag">${s.tag}</div></div><div class="desc">${s.d}</div>`;
+  if(s.chips) h+=`<div class="chips">`+s.chips.map(x=>`<span class="chip">${x[0]}</span>`).join("")+`</div>`;
+  if(s.loop) h+=`<div class="loop">${s.loop}</div>`;
+  h+=`<div class="hint">Click for the next step</div>`;
+  c.innerHTML=h;
+  c.addEventListener("click",()=>{ if(c.classList.contains("current")) advance(); });
+  flow.appendChild(c);
+  els.push({c});
+});
+const cards=[...flow.querySelectorAll(".step")], arrows=[...flow.querySelectorAll(".arrow")];
+let shown=0;
+function render(){
+  cards.forEach((c,i)=>{c.classList.toggle("show",i<shown);c.classList.toggle("current",i===shown-1&&shown<cards.length);});
+  arrows.forEach((a,i)=>a.classList.toggle("show",i<shown-1));
+  document.getElementById("prog").textContent=`Step ${Math.max(shown,1)} of ${cards.length}`;
+  document.getElementById("done").classList.toggle("show",shown===cards.length);
+  const last=cards[shown-1]; if(last&&shown>1) last.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function advance(){ if(shown<cards.length){shown++;render();} }
+document.getElementById("next").onclick=advance;
+document.getElementById("all").onclick=()=>{shown=cards.length;render();};
+document.getElementById("reset").onclick=()=>{shown=1;render();window.scrollTo({top:0,behavior:"smooth"});};
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowDown"||e.key===" "){e.preventDefault();advance();}});
+shown=1;render();
+</script>
+</body>
+</html>

@@ -43,6 +43,8 @@ flowchart TD
     class search optional
 ```
 
+Click through the flow: https://reviewpilot-pi-six.vercel.app/flow.html
+
 | Step | What it does | Code |
 |---|---|---|
 | Pull request | You give it a PR, from the web app or the command line | [web/](web/), [api/](api/), [cli.py](reviewpilot/cli.py) |
