@@ -15,6 +15,55 @@ On 10 unseen planted bug PRs it caught **84 of 84 planted bugs over 3 runs**, at
 
 ![Approval panel](docs/screenshots/approval.png)
 
+## Flow
+
+```mermaid
+flowchart TD
+    pr["Pull request"] --> fetch["Fetch the diff"]
+    fetch --> router["Router"]
+    fetch -.-> search["Optional repo search, off by default"]
+    search -.-> router
+    router --> reviewers
+    subgraph reviewers["Parallel reviewers"]
+        correctness["Correctness"]
+        security["Security"]
+        quality["Quality"]
+        data["Data"]
+    end
+    reviewers --> validate["Validate against the real diff"]
+    validate --> judge["Judge with capped retries"]
+    judge -->|retry| reviewers
+    judge --> approval["Your approval, checkpointed so it can pause and resume"]
+    router -->|nothing to review| approval
+    approval --> post["Post to GitHub"]
+
+    classDef human fill:#f59e0b,stroke:#92400e,stroke-width:3px,color:#111111
+    classDef optional stroke-dasharray:5 5
+    class approval human
+    class search optional
+```
+
+| Step | What it does | Code |
+|---|---|---|
+| Pull request | You give it a PR, from the web app or the command line | [web/](web/), [api/](api/), [cli.py](reviewpilot/cli.py) |
+| Fetch the diff | Reads the changed files, numbers the lines and skips lockfiles and binaries | [github.py](reviewpilot/github.py), [diff.py](reviewpilot/diff.py) |
+| Optional repo search | When turned on, looks outside the diff for callers, renamed fields and definitions | [context.py](reviewpilot/context.py) |
+| Router | Plain code picks which reviewers run and records why | [router.py](reviewpilot/router.py) |
+| Parallel reviewers | The chosen Claude reviewers read the diff at the same time | [agents.py](reviewpilot/agents.py), [prompts/](reviewpilot/prompts/) |
+| Validate against the real diff | Drops findings that miss an added line, misquote the code, stray from their role or repeat | [validate.py](reviewpilot/validate.py) |
+| Judge with capped retries | A model confirms or rejects each finding and may send a reviewer back, 2 times by default | [judge.py](reviewpilot/judge.py) |
+| Your approval | The review is saved and waits until you approve, edit or reject each comment | [approval.py](reviewpilot/approval.py), [checkpoint.py](reviewpilot/checkpoint.py) |
+| Post to GitHub | Posts only what you approved, as line comments and one summary | [graph.py](reviewpilot/graph.py), [github.py](reviewpilot/github.py), [output.py](reviewpilot/output.py) |
+
+The command line also has an auto approve option that skips the wait.
+
+## Watch it work
+
+Demo video coming soon (to be added at `docs/demo.mp4` or `docs/demo.gif`).
+
+[Try the live demo](https://reviewpilot-pi-six.vercel.app/). It replays a recorded review, so it
+needs no keys and posts nothing to GitHub. The free server can take a minute to wake up.
+
 ## How it works
 
 ```
