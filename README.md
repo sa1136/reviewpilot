@@ -5,7 +5,7 @@ call: parallel Claude reviewers, every finding checked against the real diff, no
 without approval.**
 
 Paste a GitHub PR link into the web app. A router picks which specialist reviewers apply, up to
-three Claude sub agents review the diff in parallel while the UI streams their progress, plain code
+four Claude sub agents review the diff in parallel while the UI streams their progress, plain code
 throws out any finding that does not point at a real added line, a judge model confirms or rejects
 the rest, and the graph pauses so you can approve, edit or reject each comment before anything
 reaches GitHub.
@@ -23,9 +23,9 @@ Next.js UI: paste a PR link            CLI (review, approve, --auto-approve)
   fetch_pr        diff with numbered lines, skip rules (lockfiles, binaries, huge patches)
   router          plain code: which agents run, with a reason for each (docs only -> quality)
     |-- fan out in parallel (LangGraph Send) ----------------|
-  correctness          security                 quality
-  bugs, logic,         injection, secrets,      readability, naming,
-  edge cases           auth, deserialization    duplication, missing tests
+  correctness       security              quality                      data
+  bugs, logic,      injection, secrets,   readability, naming,         N+1 queries, risky
+  edge cases        auth, deserialization duplication, missing tests   migrations (data code only)
     |-- fan in --|
   validate        plain code: on an added line? evidence really in that line? in lane? dedupe
   judge (LLM)     confirm / reject / downgrade; may send an agent back with feedback
@@ -48,7 +48,7 @@ cd web && npm install && npm run dev                   # terminal 2, then open l
 ```
 
 1. Paste any GitHub PR link and press Review.
-2. Watch the router pick agents and the three agent cards run in parallel, then validate and judge.
+2. Watch the router pick agents and the agent cards run in parallel, then validate and judge.
 3. The approval panel opens: each comment shows file, line, the code, severity and a suggestion.
    Press `r` to reject a false positive, `e` to edit one, `j`/`k` to move.
 4. Press Post. The posted state links to the review (demo mode records it instead of posting).
@@ -67,17 +67,41 @@ Python, TypeScript, JavaScript and Markdown).
 
 | Experiment | Bugs caught per run | False positives on clean PRs per run | Extra comments on buggy PRs per run | Precision | Avg cost | Avg latency |
 |---|---|---|---|---|---|---|
-| **A: default** (3 agents, Haiku 5.5, 2 retries) | **28 / 28 / 28 of 28** | 1 / 1 / 2 | 3 / 3 / 6 | 82% | $0.0024 | 11.1 s |
+| **A** (3 agents, Haiku 5.5, 2 retries) | **28 / 28 / 28 of 28** | 1 / 1 / 2 | 3 / 3 / 6 | 82% | $0.0024 | 11.1 s |
 | B: 2 agents (no security agent) | 19 / 19 / 19 of 28 | 1 / 1 / 2 | 9 / 6 / 5 | 71% | $0.0025 | 15.2 s |
 | C: no judge retries | 27 / 27 / 28 of 28 | 1 / 1 / 1 | 4 / 3 / 4 | 85% | $0.0023 | 10.9 s |
 | D: Sonnet 5.5 for correctness | 28 / 28 / 27 of 28 | 1 / 1 / 1 | 7 / 9 / 10 | 75% | $0.0121 | 12.1 s |
+| E: A plus the data agent (**current default**), 1 run | 28 of 28 | 1 | 2 | 90% | $0.0025 | 18.4 s |
+| F: E plus the context step (off by default), 1 run | 27 of 28 | 0 | 5 | 83% | $0.0024 | 11.8 s |
 
 B's bug count is corrected for one false match per run found in the [audit](evals/RESULTS.md) (its precision is as scored). What
 it means: the security agent is worth it, retries rarely fire and cost nothing when they don't,
-and Sonnet for correctness costs 5x with more noise and no recall gain, so the default is Haiku
-everywhere. Routing and node trajectories were valid in 100% of runs. The clean code and docs PRs
+and Sonnet for correctness costs 5x with more noise and no recall gain, so every role runs on
+Haiku. Routing and node trajectories were valid in 100% of runs. The clean code and docs PRs
 got no comments at all; every clean PR false positive was a test coverage comment on the tests
 only PR. Recall is saturated because the planted bugs are easy; see the limitations below.
+
+E and F are regression checks, not new evidence for either feature: no PR here reaches the data
+agent, and all ten only add new files, so the context step found nothing to add and the requests
+matched earlier configs. F's one miss was a missing test finding dropped as a duplicate of a
+security finding on the same line.
+
+### Harder cases
+
+12 more PRs built to need what the first version could not do (N+1 queries, risky migrations,
+callers and field names outside the diff): 8 buggy and 4 safe "clean twins", 3 runs each, so 24
+bug instances. Scored by hand against rules fixed before the first run
+([details](docs/HARD_EVALS.md)).
+
+| Config | Bugs caught | N+1 | Migration | Broken caller | Field mismatch | False alarms on clean twins | Avg cost | Avg latency |
+|---|---|---|---|---|---|---|---|---|
+| Baseline (3 agents) | 1 of 24 | 1 of 6 | 0 of 6 | 0 of 6 | 0 of 6 | 9 | $0.0022 | 10.7 s |
+| E: data agent | 8 of 24 | 2 of 6 | 6 of 6 | 0 of 6 | 0 of 6 | 7 | $0.0024 | 13.7 s |
+| F: data agent and context step | 21 of 24 | 3 of 6 | 6 of 6 | 6 of 6 | 6 of 6 | 11 | $0.0033 | 13.2 s |
+
+**These are not blind results.** Both fixes were planned by someone who knew the cases, so read
+them as an upper bound. The context step downloads the head commit and greps it for callers and
+renamed fields; turn it on with `REVIEWPILOT_CONTEXT=1`.
 
 ## Key design decisions
 
@@ -142,18 +166,25 @@ uv run python -m evals.run report             # tables in evals/RESULTS.md
 
 ## Limitations
 
-* The planted bugs are clear, single function bugs in small new files, so recall is saturated.
-  Real PRs with bugs spread across modified files will score lower.
-* The eval matches comments to bugs by file and line within 1, not by meaning; credited catches
-  were audited by hand.
-* Most false positives are plausible but unrequested input validation comments. The human
-  approval step is where those get rejected today.
-* Comments post as the token's user, not a bot, and the deployed setup (Postgres, hosting) is not
-  done yet.
+* The planted bugs in the first set are clear, single function bugs in small new files, so recall
+  is saturated. Real PRs with bugs spread across modified files will score lower.
+* The harder cases are small (8 bugs, 3 runs each), live in one sandbox repo and were not blind
+  for either fix.
+* The context step is off by default. It caught the cross file bugs but raised false alarms on the
+  clean twins from 7 to 11, and it has not been measured on ordinary PRs that modify files. It
+  finds names with regular expressions, so it can miss callers (it never found one web client).
+* The N+1 router only sees the diff: a query outside the changed lines never reaches the data
+  agent.
+* The eval matches comments to bugs by file and line within 1, not by meaning; catches and false
+  alarms on the harder cases were judged by hand, with the judgment calls listed.
+* Most false positives are plausible but unrequested comments (input validation, auth, tests).
+  The human approval step is where those get rejected today.
+* Comments post as the token's user, not a bot. Only a demo is deployed: real reviews on a hosted
+  server (Postgres, login) are not done.
 
 ## Next steps
 
-* A harder eval set: subtler bugs, modified files in a larger codebase, multi file bugs.
-* GitHub Action auto mode, a GitHub App for a bot identity, and a hosted deploy (Vercel, a hosted
-  API and Postgres).
+* Fresh blind cases on a larger codebase, to measure the context step properly and cut its noise.
+* GitHub Action auto mode, a GitHub App for a bot identity, and hosted real reviews (Postgres and
+  login).
 * Use the approval data (approve and edit rates per agent) to tune what the judge lets through.

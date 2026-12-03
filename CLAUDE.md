@@ -80,7 +80,7 @@ The checkpointer is what lets the graph stop at approval and pick up later, even
   unchanged. Judge rejects of its findings drop silently; the judge and other prompts were not
   touched. The `large_tables` option was not built. Evals: config `E` is the 4 agent run
   (`evals.run experiment E`, `evals.hard --config E`); `A` to `D` stay at 3 agents.
-- **Context step** (fix 2 of `docs/FIX_PLAN.md`, built; holdout 2 in `docs/HARD_EVALS.md`: 21 of 24, not blind; off by default,
+- **Context step** (fix 2 of `docs/FIX_PLAN.md`, built; holdout 2 in `docs/HARD_EVALS.md`: 21 of 24, not blind, 11 false alarms on clean twins; off by default,
   `REVIEWPILOT_CONTEXT=1`, eval config `F`): after fetch_pr, `context.py` downloads the head
   commit tarball (code files only, read in memory) and greps outside the diff for callers of
   changed functions, readers of removed keys and fields read from events or responses, plus the

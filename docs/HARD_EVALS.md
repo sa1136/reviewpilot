@@ -409,3 +409,16 @@ had none outside the catches (test files count neither way).
      as a second catch, not a comment. It changes no total.
 - **Not run:** the Stage 9 regression check for config F.
 - **Budget:** $0.117 for 36 reviews (estimate $0.253). Eval spend is now $1.300 of $2.00.
+
+### Regression check on the Stage 9 holdout (config F, 1 rep, 2026-12-03)
+
+Commit `398bc5a`, clean tree, LangSmith experiment `stage9-F-a9ce97d2`, runs in
+`evals/results/F.jsonl`. 27 of 28 caught, 5 false positives (0 on clean PRs, 5 extra on buggy
+PRs), routing and trajectory 10 of 10, $0.0024 and 11.8 s per review, $0.024 in total.
+
+- **The references were empty on all 10 PRs.** They only add new files, so the diff already shows
+  everything. First round input tokens equal those of configs A and E. This run checks that the
+  step does no harm when it has nothing to add; it says nothing about noise from references.
+- **The miss:** #12 `reset_client` has no test. Quality raised it, and validate dropped it as a
+  duplicate of a security finding on the same line. That dedupe rule predates fix 2.
+- **Budget:** eval spend is $1.324 of $2.00.
