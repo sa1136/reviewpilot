@@ -1,8 +1,68 @@
-# ReviewPilot
+<!-- ================== HEADER ================== -->
+<h1 align="center">ReviewPilot</h1>
+<h3 align="center"><em>A code review agent that does the first pass on a pull request and lets <strong>a human make the final call</strong>.</em></h3>
 
-**A code review agent that does the first pass on a pull request and lets a human make the final
-call: parallel Claude reviewers, every finding checked against the real diff, nothing posted
-without approval.**
+<table align="center">
+  <tr>
+    <td align="center" width="65">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="45" height="35" alt="Python"><br>
+      <sub><b>Python</b></sub>
+    </td>
+    <td align="center" width="65">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" width="45" height="35" alt="FastAPI"><br>
+      <sub><b>FastAPI</b></sub>
+    </td>
+    <td align="center" width="65">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-plain.svg" width="45" height="35" alt="Next.js"><br>
+      <sub><b>Next.js</b></sub>
+    </td>
+    <td align="center" width="65">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/typescript/typescript-original.svg" width="45" height="35" alt="TypeScript"><br>
+      <sub><b>TypeScript</b></sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-F97316?style=for-the-badge&labelColor=18181B" alt="Python 3.11 or newer">
+  <img src="https://img.shields.io/badge/Next.js-16-F97316?style=for-the-badge&labelColor=18181B" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/Orchestration-LangGraph-F97316?style=for-the-badge&labelColor=18181B" alt="LangGraph">
+  <img src="https://img.shields.io/badge/Model-Claude_Haiku_5.5-F97316?style=for-the-badge&labelColor=18181B" alt="Claude Haiku 5.5">
+  <img src="https://img.shields.io/github/last-commit/sa1136/reviewpilot?style=for-the-badge&color=F97316&labelColor=18181B" alt="Last Commit">
+</p>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="live-demo">🎬 Project Demo</h2>
+
+### Watch it work
+
+Demo video coming soon (to be added at `docs/demo.mp4` or `docs/demo.gif`).
+
+[Try the live demo](https://reviewpilot-pi-six.vercel.app/). It replays a recorded review, so it
+needs no keys and posts nothing to GitHub. The free server can take a minute to wake up.
+
+[Click through the flow](https://reviewpilot-pi-six.vercel.app/flow.html), one step at a time.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+## 📖 Table of Contents
+1. [About the Project](#about-the-project)  
+2. [Tech Stack](#tech-stack)  
+3. [Features](#features)  
+4. [Architecture](#architecture)  
+5. [Getting Started](#getting-started)  
+6. [Project Structure](#project-structure)  
+7. [Screenshots](#screenshots)  
+8. [Usage](#usage)  
+9. [Results](#results)  
+10. [Challenges & Learnings](#challenges-learnings)  
+11. [Limitations](#limitations)  
+12. [Future Enhancements](#future-enhancements)  
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="about-the-project">1. 🌟 About the Project</h2>
 
 Paste a GitHub PR link into the web app. A router picks which specialist reviewers apply, up to
 four Claude sub agents review the diff in parallel while the UI streams their progress, plain code
@@ -10,12 +70,72 @@ throws out any finding that does not point at a real added line, a judge model c
 the rest, and the graph pauses so you can approve, edit or reject each comment before anything
 reaches GitHub.
 
+> Paste a pull request link, let the reviewers read it, then approve only the comments you want posted.
+
+The data agent is **on by default** and runs only when a pull request touches data code. The repo
+search step is **off by default**.
+
 On 10 unseen planted bug PRs it caught **84 of 84 planted bugs over 3 runs**, at about
 **$0.0024 and 11 seconds per review** ([full results](evals/RESULTS.md)).
+That number was measured with three reviewers, before the data agent was added.
 
-![Approval panel](docs/screenshots/approval.png)
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
 
-## Flow
+<h2 id="tech-stack">2. 🛠 Tech Stack</h2>
+
+<p>
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/LangGraph-555555?style=flat-square" alt="LangGraph">
+  <img src="https://img.shields.io/badge/LangChain_Anthropic-555555?style=flat-square" alt="LangChain Anthropic">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Pydantic-555555?style=flat-square" alt="Pydantic">
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" alt="SQLite">
+  <br>
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <br>
+  <img src="https://img.shields.io/badge/Pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white" alt="Pytest">
+  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest">
+  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright">
+  <img src="https://img.shields.io/badge/LangSmith-555555?style=flat-square" alt="LangSmith">
+  <img src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white" alt="Vercel">
+  <img src="https://img.shields.io/badge/Render-555555?style=flat-square" alt="Render">
+</p>
+
+| Layer | Technologies |
+| --- | --- |
+| **Agent engine** | Python 3.11+, LangGraph, LangChain Anthropic, Pydantic, httpx |
+| **Models** | Claude Haiku 5.5 for every role |
+| **Backend** | FastAPI, Uvicorn, Server Sent Events, SQLite (Postgres is wired but not tested) |
+| **Web** | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| **Testing and evals** | pytest, ruff, Vitest, Playwright, LangSmith |
+| **Hosting and CI** | Vercel (web), Render (demo API), GitHub Actions |
+
+> **Why this stack:** LangGraph gives parallel reviewers, a retry loop and a pause for approval that
+> survives restarts. FastAPI streams its progress to a Next.js app.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="features">3. ✨ Features</h2>
+
+- ✅ **Specialist reviewers in parallel:** correctness, security, quality and data, picked by a plain code router.
+- ✅ **Data agent, on by default:** looks for N+1 queries and risky migrations in pull requests that touch data code.
+- ✅ **Real line numbers:** every finding must point at an added line and quote the code on it.
+- ✅ **A judge with a hard cap:** it confirms or rejects findings, and retries are limited in code.
+- ✅ **Human approval:** approve, edit, reject or promote each comment before anything is posted.
+- ✅ **Pause and resume:** the review is saved while it waits for you.
+- ✅ **Live progress:** the web app streams each step and recovers after a refresh.
+- ✅ **Optional repo search, off by default:** looks outside the diff for callers and renamed fields (`REVIEWPILOT_CONTEXT=1`).
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="architecture">4. 🏗 Architecture</h2>
+
+The command line, the API and the web app all run the same LangGraph graph.
+
+### Flow
 
 ```mermaid
 flowchart TD
@@ -59,44 +179,177 @@ Click through the flow: https://reviewpilot-pi-six.vercel.app/flow.html
 
 The command line also has an auto approve option that skips the wait.
 
-## Watch it work
-
-Demo video coming soon (to be added at `docs/demo.mp4` or `docs/demo.gif`).
-
-[Try the live demo](https://reviewpilot-pi-six.vercel.app/). It replays a recorded review, so it
-needs no keys and posts nothing to GitHub. The free server can take a minute to wake up.
-
-## How it works
-
-```
-Next.js UI: paste a PR link            CLI (review, approve, --auto-approve)
-                     \                  /
-  fetch_pr        diff with numbered lines, skip rules (lockfiles, binaries, huge patches)
-  router          plain code: which agents run, with a reason for each (docs only -> quality)
-    |-- fan out in parallel (LangGraph Send) ----------------|
-  correctness       security              quality                      data
-  bugs, logic,      injection, secrets,   readability, naming,         N+1 queries, risky
-  edge cases        auth, deserialization duplication, missing tests   migrations (data code only)
-    |-- fan in --|
-  validate        plain code: on an added line? evidence really in that line? in lane? dedupe
-  judge (LLM)     confirm / reject / downgrade; may send an agent back with feedback
-                  (default 2 retries, hard cap of 15 rounds enforced in code)
-  approval        interrupt(): approve, edit, reject or promote each comment
-                  checkpointer saves state (SQLite, Postgres behind a flag)
-  post_review     inline comments on added lines + one sticky summary comment
-```
-
 The FastAPI backend wraps the same graph and streams its events to the browser over Server Sent
 Events. Every node and model call is traced to LangSmith with pr, sha, route and round.
 
-## 60 second demo
+### Key design decisions
 
-No API keys needed: demo mode replays a real review.
+* **Limits live in code, not in the prompt.** The judge's retry loop is capped at 15 rounds in the
+  graph router; config can only lower it. The comment budget, severity floor (injection and
+  secrets are always critical) and inline rules are plain code too.
+* **Evidence validation before the judge.** A finding must point at an added line and quote code
+  that is really on that line (or on consecutive added lines). Out of lane categories, repeats of
+  anything already judged, and duplicates across agents are dropped with a recorded reason. This
+  is what stops made up line numbers.
+* **Human approval is the last gate.** The graph calls `interrupt()` before posting. Each comment
+  can be approved, edited, rejected, or (for findings the judge rejected but a human may want)
+  promoted. Nothing reaches GitHub without a yes.
+* **Checkpointing.** Thread id `owner/repo#pr@head_sha`, so one saved review per commit. A review
+  waiting for approval survives restarts, resuming needs no model credentials, and re-reviewing a
+  posted commit writes nothing.
+* **SSE with replay.** Every graph event is written to an append only log; the stream replays
+  after `Last-Event-ID`, so a refresh or dropped connection mid review recovers exactly. The web
+  UI is a pure reducer over a snapshot plus events.
+* **Fail soft, be honest.** If one agent fails, the others' findings still show and the status is
+  `partial`; it never claims "no issues" after a failure.
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="getting-started">5. 🚀 Getting Started</h2>
+
+### Prerequisites
+
+```text
+Python 3.11 or newer
+uv
+Node.js 22 (the version CI uses)
+For real reviews: an Anthropic API key and a GitHub token (pull requests read and write)
+Demo mode needs no keys
+```
+
+Create a `.env` (see `.env.example`):
+
+```bash
+ANTHROPIC_API_KEY=            # required for real reviews
+GITHUB_TOKEN=                 # required to post
+# REVIEWPILOT_CONTEXT=1       # optional: turn on repo search (off by default)
+# REVIEWPILOT_API_TOKEN=      # optional: protect the API
+# REVIEWPILOT_DEMO=1          # optional: demo mode
+# LANGSMITH_API_KEY=          # optional: tracing and evals
+```
+
+### Installation
+
+```bash
+git clone https://github.com/sa1136/reviewpilot.git
+cd reviewpilot
+uv sync
+cd web && npm install
+```
+
+### Try it without keys
+
+Demo mode replays a real review.
 
 ```bash
 REVIEWPILOT_DEMO=1 uv run uvicorn api.main:app        # terminal 1
 cd web && npm install && npm run dev                   # terminal 2, then open localhost:3000
 ```
+
+### Run it
+
+```bash
+uv sync
+cp .env.example .env      # ANTHROPIC_API_KEY, GITHUB_TOKEN (pull requests read and write)
+```
+
+**CLI.** Review, decide, post:
+
+```bash
+uv run python -m reviewpilot review --repo owner/name --pr 12           # stops at approval
+uv run python -m reviewpilot approve --repo owner/name --pr 12 --reject i3 --edit i2="Use >= here."
+uv run python -m reviewpilot approve --repo owner/name --pr 12 --post
+```
+
+Also `review --fake` (no key, no cost), `--diff-only`, `--fresh`, `--auto-approve` (approve and
+post in one go) and `approve -i` (decide item by item).
+
+**API.** `uv run uvicorn api.main:app --reload` (docs at http://127.0.0.1:8000/docs). Start a
+review with `POST /reviews`, follow it on `GET /reviews/{id}/events`, approve and post with
+`POST /reviews/{id}/decisions`. `scripts/demo_api.sh <pr url>` walks through it with curl.
+
+**Web.** `cd web && npm install && npm run dev`, with `web/.env.local` pointing at the API (see
+`web/.env.example`). The Next.js server adds the API token, so it never reaches the browser.
+
+**Demo mode.** `REVIEWPILOT_DEMO=1` on the API: fixture PR, replayed model answers, recorded
+"posts". No keys, no cost.
+
+**Evals.** Set `LANGSMITH_API_KEY` (and `LANGSMITH_TRACING=true` for traces), then:
+
+```bash
+uv run python -m evals.run dataset            # build the LangSmith dataset from the answer keys
+uv run python -m evals.run estimate           # cost estimate before running anything
+uv run python -m evals.run experiment A       # 15 PRs x 3 runs, never posts
+uv run python -m evals.run report             # tables in evals/RESULTS.md
+```
+
+**Checks.** `uv run ruff check . && uv run ruff format --check . && uv run pytest` and
+`cd web && npm run lint && npm run typecheck && npm test && npm run test:e2e`.
+
+### Scripts
+
+| command (in `web/`) | what it does |
+| --- | --- |
+| `npm run dev` | Start the web app on port 3000 |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Type check |
+| `npm test` | Vitest unit tests |
+| `npm run test:e2e` | Playwright tests against the demo API |
+| `npm run gen:api` | Regenerate API types from a running API |
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="project-structure">6. 📂 Project Structure</h2>
+
+```text
+📦 reviewpilot
+┣ 📂 reviewpilot        # the engine: graph, router, agents, validation, judge, approval, posting
+┃ ┗ 📂 prompts          # one Markdown prompt per reviewer and the judge
+┣ 📂 api                # FastAPI app, runs, event log, public demo limits
+┣ 📂 web                # Next.js app
+┃ ┣ 📂 src              # pages, components and the typed client
+┃ ┣ 📂 public           # the clickable flow page
+┃ ┗ 📂 e2e              # Playwright tests
+┣ 📂 evals              # answer keys, scoring, saved runs and results
+┣ 📂 tests              # pytest, with fake models and no real API calls
+┣ 📂 scripts            # curl walkthrough of the API
+┣ 📂 docs               # roadmap, eval details, deploy guide, screenshots
+┣ 📜 render.yaml        # demo API on Render
+┣ 📜 pyproject.toml     # Python dependencies and tooling
+┗ 📜 .env.example       # environment variable names
+```
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="screenshots">7. 🖼 Screenshots</h2>
+
+These were captured before the data agent was added.
+
+<table align="center">
+  <tr>
+    <td align="center"><b>Home</b></td>
+    <td align="center"><b>Live review</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" alt="Home" width="400"></td>
+    <td align="center"><img src="docs/screenshots/live-review.png" alt="Live review" width="400"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Approval</b></td>
+    <td align="center"><b>Posted</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/approval.png" alt="Approval" width="400"></td>
+    <td align="center"><img src="docs/screenshots/posted.png" alt="Posted" width="400"></td>
+  </tr>
+</table>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="usage">8. ⚡ Usage</h2>
+
+In demo mode on your machine:
 
 1. Paste any GitHub PR link and press Review.
 2. Watch the router pick agents and the agent cards run in parallel, then validate and judge.
@@ -105,11 +358,13 @@ cd web && npm install && npm run dev                   # terminal 2, then open l
 4. Press Post. The posted state links to the review (demo mode records it instead of posting).
 5. Open History to see the review with its counts by severity, cost and time.
 
-| Home | Live review | Approval | Posted |
-|---|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Live review](docs/screenshots/live-review.png) | ![Approval](docs/screenshots/approval.png) | ![Posted](docs/screenshots/posted.png) |
+The [Run it](#getting-started) steps above cover the command line and the API.
 
-## Results (holdout PRs, never tuned on)
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
+
+<h2 id="results">9. 📊 Results</h2>
+
+### Holdout PRs, never tuned on
 
 15 planted PRs in a [sandbox repo](https://github.com/sa1136/reviewpilot-sandbox/pulls), scored
 by plain code evaluators in LangSmith, 3 repetitions each. PRs #1 and #2 were used to tune prompts,
@@ -154,68 +409,22 @@ bug instances. Scored by hand against rules fixed before the first run
 them as an upper bound. The context step downloads the head commit and greps it for callers and
 renamed fields; turn it on with `REVIEWPILOT_CONTEXT=1`.
 
-## Key design decisions
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
 
-* **Limits live in code, not in the prompt.** The judge's retry loop is capped at 15 rounds in the
-  graph router; config can only lower it. The comment budget, severity floor (injection and
-  secrets are always critical) and inline rules are plain code too.
-* **Evidence validation before the judge.** A finding must point at an added line and quote code
-  that is really on that line (or on consecutive added lines). Out of lane categories, repeats of
-  anything already judged, and duplicates across agents are dropped with a recorded reason. This
-  is what stops made up line numbers.
-* **Human approval is the last gate.** The graph calls `interrupt()` before posting. Each comment
-  can be approved, edited, rejected, or (for findings the judge rejected but a human may want)
-  promoted. Nothing reaches GitHub without a yes.
-* **Checkpointing.** Thread id `owner/repo#pr@head_sha`, so one saved review per commit. A review
-  waiting for approval survives restarts, resuming needs no model credentials, and re-reviewing a
-  posted commit writes nothing.
-* **SSE with replay.** Every graph event is written to an append only log; the stream replays
-  after `Last-Event-ID`, so a refresh or dropped connection mid review recovers exactly. The web
-  UI is a pure reducer over a snapshot plus events.
-* **Fail soft, be honest.** If one agent fails, the others' findings still show and the status is
-  `partial`; it never claims "no issues" after a failure.
+<h2 id="challenges-learnings">10. 🧠 Challenges & Learnings</h2>
 
-## Run it
+| Challenge | Solution &amp; takeaway |
+| --- | --- |
+| **Challenge:** models can name lines that do not exist | Number the diff lines, then check each finding's line and quoted code in plain code |
+| **Challenge:** current Claude models reject a temperature setting and forced tool choice | Use the API's JSON schema output format |
+| **Challenge:** parallel nodes can collide when they update the same state | Each node returns only its own keys, and shared lists use reducers |
+| **Challenge:** a retry loop can run up cost | Cap it in code, so no model answer can get past it |
+| **Challenge:** a person may approve long after the review | Save the state with a checkpointer, one thread per head commit |
+| **Challenge:** some bugs are only visible outside the diff | The repo search step found more of them, but raised more false alarms, so it stays off |
 
-```bash
-uv sync
-cp .env.example .env      # ANTHROPIC_API_KEY, GITHUB_TOKEN (pull requests read and write)
-```
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
 
-**CLI.** Review, decide, post:
-
-```bash
-uv run python -m reviewpilot review --repo owner/name --pr 12           # stops at approval
-uv run python -m reviewpilot approve --repo owner/name --pr 12 --reject i3 --edit i2="Use >= here."
-uv run python -m reviewpilot approve --repo owner/name --pr 12 --post
-```
-
-Also `review --fake` (no key, no cost), `--diff-only`, `--fresh`, `--auto-approve` (approve and
-post in one go) and `approve -i` (decide item by item).
-
-**API.** `uv run uvicorn api.main:app --reload` (docs at http://127.0.0.1:8000/docs). Start a
-review with `POST /reviews`, follow it on `GET /reviews/{id}/events`, approve and post with
-`POST /reviews/{id}/decisions`. `scripts/demo_api.sh <pr url>` walks through it with curl.
-
-**Web.** `cd web && npm install && npm run dev`, with `web/.env.local` pointing at the API (see
-`web/.env.example`). The Next.js server adds the API token, so it never reaches the browser.
-
-**Demo mode.** `REVIEWPILOT_DEMO=1` on the API: fixture PR, replayed model answers, recorded
-"posts". No keys, no cost.
-
-**Evals.** Set `LANGSMITH_API_KEY` (and `LANGSMITH_TRACING=true` for traces), then:
-
-```bash
-uv run python -m evals.run dataset            # build the LangSmith dataset from the answer keys
-uv run python -m evals.run estimate           # cost estimate before running anything
-uv run python -m evals.run experiment A       # 15 PRs x 3 runs, never posts
-uv run python -m evals.run report             # tables in evals/RESULTS.md
-```
-
-**Checks.** `uv run ruff check . && uv run ruff format --check . && uv run pytest` and
-`cd web && npm run lint && npm run typecheck && npm test && npm run test:e2e`.
-
-## Limitations
+<h2 id="limitations">11. ⚠️ Limitations</h2>
 
 * The planted bugs in the first set are clear, single function bugs in small new files, so recall
   is saturated. Real PRs with bugs spread across modified files will score lower.
@@ -233,9 +442,11 @@ uv run python -m evals.run report             # tables in evals/RESULTS.md
 * Comments post as the token's user, not a bot. Only a demo is deployed: real reviews on a hosted
   server (Postgres, login) are not done.
 
-## Next steps
+<img src="https://capsule-render.vercel.app/api?type=rect&height=2&color=gradient&customColorList=F97316,FB923C" width="100%" alt="">
 
-* Fresh blind cases on a larger codebase, to measure the context step properly and cut its noise.
-* GitHub Action auto mode, a GitHub App for a bot identity, and hosted real reviews (Postgres and
+<h2 id="future-enhancements">12. 🚧 Future Enhancements</h2>
+
+- 🧪 Fresh blind cases on a larger codebase, to measure the context step properly and cut its noise.
+- 🤖 GitHub Action auto mode, a GitHub App for a bot identity, and hosted real reviews (Postgres and
   login).
-* Use the approval data (approve and edit rates per agent) to tune what the judge lets through.
+- 📈 Use the approval data (approve and edit rates per agent) to tune what the judge lets through.
